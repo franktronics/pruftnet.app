@@ -1,6 +1,6 @@
 # Server CLI
 
-`apps/server/src/main.ts` runs an `@effect/cli` app; commands live in `src/cli/`. Commands that
+`apps/server/src/main.ts` runs an `effect/cli` app; commands live in `src/cli/`. Commands that
 need settings share `settingOptions` and `loadSettings`.
 
 ## Settings
@@ -9,7 +9,8 @@ need settings share `settingOptions` and `loadSettings`.
   default. Every value keeps its source for `config show`. Add a setting to its definition table.
 - The file comes from `--config`, `PRUFTNET_CONFIG`, or the per-user default (`config path`).
   Unknown keys are errors; a relative `dataDir` is resolved from the file's directory.
-- `--log-level` is reserved by `@effect/cli`: `main.ts` strips it and provides `LogLevelFlag`.
+- `--log-level` is a built-in `effect/cli` flag. `cli/app.ts` disables the built-in, and `main.ts`
+  strips the flag and provides `LogLevelFlag` so it follows the settings precedence.
 - `RuntimePaths` is install layout, not configuration. Pass `dataRoot` and `captureWorkerPath` to
   core explicitly; never communicate through `process.env`.
 - The host stays loopback-only until the capture API is authenticated.

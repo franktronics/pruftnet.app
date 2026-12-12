@@ -12,7 +12,7 @@ Use this skill for production-grade EffectTS backend work: server architecture, 
 - Prefer correctness, security, testability, performance and maintainability over minimal diffs.
 - You may substantially refactor code when the current structure harms quality.
 - Keep changes pragmatic: add boundaries because they clarify ownership or reduce risk, not for ceremony.
-- Check current official docs/package READMEs before using unstable or fast-moving APIs, especially `@effect/rpc`, `@effect/platform`, `@effect/sql`, and `@effect/opentelemetry`.
+- Check current official docs/package READMEs before using unstable or fast-moving APIs, especially `effect/rpc`, `effect/http`, `effect/cli`, `effect/sql`, and `@effect/opentelemetry`. The installed `node_modules/effect/AGENTS.md` and `ai-docs/` match the Effect version in use.
 - Do not guess API signatures when they affect architecture or generated code.
 
 ## Architecture Guidelines
