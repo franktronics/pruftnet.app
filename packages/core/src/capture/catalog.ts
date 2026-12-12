@@ -64,10 +64,9 @@ export interface CaptureCatalogService {
     readonly finalizeDeferred: (captureId: string) => Effect.Effect<CaptureRecord, CatalogError>
 }
 
-export class CaptureCatalog extends Context.Tag('@repo/core/capture/CaptureCatalog')<
-    CaptureCatalog,
-    CaptureCatalogService
->() {
+export class CaptureCatalog extends Context.Service<CaptureCatalog, CaptureCatalogService>()(
+    '@repo/core/capture/CaptureCatalog',
+) {
     static readonly layer = Layer.effect(
         CaptureCatalog,
         Effect.gen(function* () {

@@ -1,5 +1,5 @@
-import { RpcClient, RpcSerialization } from '@effect/rpc'
-import { FetchHttpClient } from '@effect/platform'
+import { RpcClient, RpcSerialization } from 'effect/rpc'
+import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http'
 import { Layer } from 'effect'
 
 function getRpcUrl() {
@@ -14,7 +14,11 @@ export function getRpcEndpoint() {
     return new URL(getRpcUrl())
 }
 
-export const RpcClientLive = RpcClient.layerProtocolHttp({ url: getRpcUrl() }).pipe(
-    Layer.provide(RpcSerialization.layerNdjson),
-    Layer.provide(FetchHttpClient.layer),
-)
+const rpcUrl = getRpcUrl()
+
+export const RpcClientLive = RpcClient.layerProtocolHttp({
+    url: rpcUrl,
+    // The protocol joins `url` with an empty path segment, which appends a slash after the path or
+    // the desktop token query. Send the configured URL unchanged instead.
+    transformClient: HttpClient.mapRequest(HttpClientRequest.setUrl(new URL(rpcUrl))),
+}).pipe(Layer.provide(RpcSerialization.layerNdjson), Layer.provide(FetchHttpClient.layer))

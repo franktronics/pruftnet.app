@@ -271,7 +271,7 @@ describe('Capture', () => {
             request: (command) =>
                 command.op === 'hello'
                     ? Effect.succeed(helloResponse)
-                    : Effect.async((resume) => {
+                    : Effect.callback((resume) => {
                           starts++
                           const timer = setTimeout(
                               () =>

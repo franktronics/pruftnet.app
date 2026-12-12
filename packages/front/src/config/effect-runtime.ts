@@ -1,4 +1,4 @@
-import { RpcClient } from '@effect/rpc'
+import { RpcClient } from 'effect/rpc'
 import { AppRpcGroup } from '@repo/shared'
 import {
     Cause,
@@ -16,21 +16,20 @@ import { RpcClientLive } from './rpc-client'
 
 const appClientEffect = RpcClient.make(AppRpcGroup)
 
-export type AppRpcClient = Effect.Effect.Success<typeof appClientEffect>
+export type AppRpcClient = Effect.Success<typeof appClientEffect>
 
-class AppRpcClientService extends Context.Tag('#front/config/AppRpcClientService')<
-    AppRpcClientService,
-    AppRpcClient
->() {}
+class AppRpcClientService extends Context.Service<AppRpcClientService, AppRpcClient>()(
+    '#front/config/AppRpcClientService',
+) {}
 
-const AppRpcClientLive = Layer.scoped(AppRpcClientService, appClientEffect).pipe(
+const AppRpcClientLive = Layer.effect(AppRpcClientService, appClientEffect).pipe(
     Layer.provide(RpcClientLive),
 )
 const runtime = ManagedRuntime.make(AppRpcClientLive)
 
 async function unwrapExit<A, E>(exit: Exit.Exit<A, E>): Promise<A> {
     if (Exit.isSuccess(exit)) return exit.value
-    const failure = Cause.failureOption(exit.cause)
+    const failure = Cause.findErrorOption(exit.cause)
     if (Option.isSome(failure)) throw failure.value
     throw Cause.squash(exit.cause)
 }
@@ -50,10 +49,10 @@ export interface RpcStreamSubscriptionOptions<A> {
     readonly onDisconnect?: (cause: unknown) => void
 }
 
-const reconnectSchedule = Schedule.exponential('250 millis').pipe(
-    Schedule.jittered,
-    Schedule.union(Schedule.spaced('10 seconds')),
-)
+const reconnectSchedule = Schedule.min([
+    Schedule.jittered(Schedule.exponential('250 millis')),
+    Schedule.spaced('10 seconds'),
+])
 
 export function subscribeRpcStream<A>({
     stream,

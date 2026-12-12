@@ -51,7 +51,7 @@ async function maintenanceLayer(exportsCleared: Effect.Effect<void> = Effect.voi
             clear: () =>
                 Effect.sync(() => {
                     calls.clear += 1
-                }).pipe(Effect.zipRight(exportsCleared)),
+                }).pipe(Effect.andThen(exportsCleared)),
         } as never),
     )
     const layer = CaptureStorageMaintenance.layer.pipe(
@@ -144,12 +144,12 @@ describe('capture storage maintenance', () => {
         const entered = Effect.runSync(Deferred.make<void>())
         const release = Effect.runSync(Deferred.make<void>())
         const { layer } = await maintenanceLayer(
-            Deferred.succeed(entered, undefined).pipe(Effect.zipRight(Deferred.await(release))),
+            Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(release))),
         )
         const result = await Effect.runPromise(
             Effect.gen(function* () {
                 const maintenance = yield* CaptureStorageMaintenance
-                const reset = yield* Effect.fork(
+                const reset = yield* Effect.forkChild(
                     maintenance.reset(new ResetCaptureStorageRequest({ stopActiveCapture: false })),
                 )
                 yield* Deferred.await(entered)

@@ -16,7 +16,6 @@
     },
     "dependencies": {
         "@effect/platform-node": "catalog:",
-        "@effect/rpc": "catalog:",
         "@repo/packet-codec": "workspace:*",
         "@repo/shared": "workspace:*",
         "drizzle-orm": "1.0.0-rc.6",

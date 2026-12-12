@@ -16,7 +16,7 @@ export const CaptureHandlers = CaptureRpcs.toLayer(
         const storage = yield* CaptureStorageMaintenance
         const accepting = shutdown.assertAcceptingMutations()
         const mutation = <A, E>(effect: Effect.Effect<A, E>) =>
-            accepting.pipe(Effect.zipRight(storage.guardMutation(effect)))
+            accepting.pipe(Effect.andThen(storage.guardMutation(effect)))
         return {
             ListCaptureInterfaces: capture.listInterfaces,
             GetCaptureInterfaceCapabilities: ({ name, monitorMode }) =>
@@ -46,7 +46,7 @@ export const CaptureHandlers = CaptureRpcs.toLayer(
             ListExportJobs: exports.list,
             GetCaptureStorageUsage: storage.usage,
             ResetCaptureStorage: (request) =>
-                accepting.pipe(Effect.zipRight(storage.reset(request))),
+                accepting.pipe(Effect.andThen(storage.reset(request))),
         }
     }),
 )

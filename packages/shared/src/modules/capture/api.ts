@@ -1,4 +1,4 @@
-import { Rpc, RpcGroup } from '@effect/rpc'
+import { Rpc, RpcGroup } from 'effect/rpc'
 import { Schema } from 'effect'
 import { CaptureRpcError } from './errors'
 import {

@@ -22,7 +22,7 @@ import {
     type ApplicationChange,
     type CaptureChange,
 } from '@repo/shared/realtime'
-import { Context, Effect, Layer, PubSub, Stream } from 'effect'
+import { Context, Effect, Layer, PubSub, Semaphore, Stream } from 'effect'
 
 export interface CaptureSnapshotInput {
     readonly captureId: string
@@ -53,18 +53,17 @@ export interface RealtimeHubService {
     readonly close: Effect.Effect<void>
 }
 
-export class RealtimeHub extends Context.Tag('@repo/core/realtime/RealtimeHub')<
-    RealtimeHub,
-    RealtimeHubService
->() {
-    static readonly layer = Layer.scoped(
+export class RealtimeHub extends Context.Service<RealtimeHub, RealtimeHubService>()(
+    '@repo/core/realtime/RealtimeHub',
+) {
+    static readonly layer = Layer.effect(
         RealtimeHub,
         Effect.gen(function* () {
             const instanceId = randomBytes(16).toString('hex')
             const applicationPubSub = yield* PubSub.sliding<ApplicationChange>(256)
             const capturePubSub = yield* PubSub.sliding<CaptureChange>(32)
-            const applicationMutex = yield* Effect.makeSemaphore(1)
-            const captureMutex = yield* Effect.makeSemaphore(1)
+            const applicationMutex = yield* Semaphore.make(1)
+            const captureMutex = yield* Semaphore.make(1)
             let applicationSequence = 0n
             const captureSequences = new Map<string, bigint>()
             let closed = false
@@ -96,9 +95,9 @@ export class RealtimeHub extends Context.Tag('@repo/core/realtime/RealtimeHub')<
                     }),
                 )
 
-            const applicationHeartbeat = Stream.repeatEffect(
+            const applicationHeartbeat = Stream.fromEffectRepeat(
                 Effect.sleep('20 seconds').pipe(
-                    Effect.zipRight(
+                    Effect.andThen(
                         Effect.sync(
                             () =>
                                 new ApplicationHeartbeat({
@@ -110,7 +109,7 @@ export class RealtimeHub extends Context.Tag('@repo/core/realtime/RealtimeHub')<
                 ),
             )
 
-            const applicationChanges = Stream.unwrapScoped(
+            const applicationChanges = Stream.unwrap(
                 Effect.gen(function* () {
                     const subscription = yield* PubSub.subscribe(applicationPubSub)
                     const ready = new ApplicationStreamReady({
@@ -119,7 +118,7 @@ export class RealtimeHub extends Context.Tag('@repo/core/realtime/RealtimeHub')<
                     })
                     return Stream.succeed<ApplicationChange>(ready).pipe(
                         Stream.concat(
-                            Stream.fromQueue(subscription).pipe(
+                            Stream.fromSubscription(subscription).pipe(
                                 Stream.merge(applicationHeartbeat, {
                                     haltStrategy: 'left',
                                 }),
@@ -130,7 +129,7 @@ export class RealtimeHub extends Context.Tag('@repo/core/realtime/RealtimeHub')<
             )
 
             const captureChanges = (captureId: string) =>
-                Stream.unwrapScoped(
+                Stream.unwrap(
                     Effect.gen(function* () {
                         const subscription = yield* PubSub.subscribe(capturePubSub)
                         const ready = new CaptureStreamReady({
@@ -138,15 +137,15 @@ export class RealtimeHub extends Context.Tag('@repo/core/realtime/RealtimeHub')<
                             captureId,
                             sequence: (captureSequences.get(captureId) ?? 0n).toString(),
                         })
-                        const changes = Stream.fromQueue(subscription).pipe(
+                        const changes = Stream.fromSubscription(subscription).pipe(
                             Stream.filter(
                                 (change) =>
                                     !('captureId' in change) || change.captureId === captureId,
                             ),
                         )
-                        const heartbeat = Stream.repeatEffect(
+                        const heartbeat = Stream.fromEffectRepeat(
                             Effect.sleep('20 seconds').pipe(
-                                Effect.zipRight(
+                                Effect.andThen(
                                     Effect.sync(
                                         () =>
                                             new CaptureHeartbeat({
@@ -178,7 +177,7 @@ export class RealtimeHub extends Context.Tag('@repo/core/realtime/RealtimeHub')<
                             sequence: applicationSequence.toString(),
                         }),
                     )
-                    yield* Effect.yieldNow()
+                    yield* Effect.yieldNow
                     closed = true
                     yield* PubSub.shutdown(applicationPubSub)
                     yield* PubSub.shutdown(capturePubSub)

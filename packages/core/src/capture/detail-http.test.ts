@@ -53,7 +53,7 @@ const capture = CaptureSessionManager.of({
             case '3':
                 return Effect.fail(new PacketEvicted({ title: 'Packet evicted' }))
             case '4':
-                return Effect.async<Uint8Array>(() => {
+                return Effect.callback<Uint8Array>(() => {
                     detailStarted()
                     return Effect.sync(detailCancelled)
                 })

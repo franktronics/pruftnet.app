@@ -52,10 +52,10 @@ function expectedExtension(format: ExportFormat) {
     return `.${format}`
 }
 
-export class ExportDestination extends Context.Tag('@repo/core/capture/ExportDestination')<
+export class ExportDestination extends Context.Service<
     ExportDestination,
     ExportDestinationService
->() {
+>()('@repo/core/capture/ExportDestination') {
     static layer(options: ExportDestinationOptions = {}) {
         return Layer.effect(
             ExportDestination,

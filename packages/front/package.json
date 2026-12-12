@@ -16,8 +16,6 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@effect/platform": "catalog:",
-        "@effect/rpc": "catalog:",
         "@repo/packet-codec": "workspace:*",
         "@repo/shared": "workspace:*",
         "@repo/ui": "workspace:*",

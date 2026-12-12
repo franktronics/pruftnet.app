@@ -80,10 +80,9 @@ function isContained(root: string, candidate: string) {
     return child === '' || (!child.startsWith('..') && !isAbsolute(child))
 }
 
-export class AppDataPaths extends Context.Tag('@repo/core/storage/AppDataPaths')<
-    AppDataPaths,
-    ResolvedAppDataPaths
->() {
+export class AppDataPaths extends Context.Service<AppDataPaths, ResolvedAppDataPaths>()(
+    '@repo/core/storage/AppDataPaths',
+) {
     static layer(options: AppDataPathsOptions) {
         return Layer.effect(
             AppDataPaths,

@@ -27,18 +27,18 @@ import {
 } from '@repo/shared/capture'
 import { readFile, unlink } from 'node:fs/promises'
 import { basename, isAbsolute } from 'node:path'
-import { Context, Effect, Either, Layer, Schema } from 'effect'
+import { Context, Effect, Result, Layer, Schema, Semaphore } from 'effect'
 
 import { CaptureWorker, CaptureWorkerError } from './replay-worker'
 
-const Decimal = Schema.String.pipe(Schema.pattern(/^(0|[1-9][0-9]*)$/))
+const Decimal = Schema.String.pipe(Schema.check(Schema.isPattern(/^(0|[1-9][0-9]*)$/)))
 const SessionResponse = Schema.Struct({
     v: Schema.Literal(2),
     id: Schema.String,
     ok: Schema.Boolean,
     captureHigh: Decimal,
     captureLow: Decimal,
-    state: Schema.Literal('starting', 'running', 'stopping', 'stopped', 'completed', 'failed'),
+    state: Schema.Literals(['starting', 'running', 'stopping', 'stopped', 'completed', 'failed']),
     registryRevision: Decimal,
     startedAtNs: Decimal,
     stoppedAtNs: Schema.NullOr(Decimal),
@@ -67,19 +67,22 @@ const CapabilitiesResponse = Schema.Struct({
     timestampTypes: CaptureInterfaceCapabilities.fields.timestampTypes,
     warnings: Schema.Array(Schema.String),
 })
+const NonNegativeInt = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)))
 const RawSummary = Schema.Struct({
     cursor: Decimal,
     captureHigh: Decimal,
     captureLow: Decimal,
     packetId: Decimal,
     timestampNs: Decimal,
-    interfaceId: Schema.NonNegativeInt,
-    capturedLength: Schema.NonNegativeInt,
-    wireLength: Schema.NonNegativeInt,
-    linkType: Schema.NonNegativeInt,
-    captureFlags: Schema.NonNegativeInt,
-    parseCondition: Schema.Literal('complete', 'partial', 'malformed', 'resourceLimit'),
-    protocolPath: Schema.Array(Schema.Number.pipe(Schema.int(), Schema.positive())),
+    interfaceId: NonNegativeInt,
+    capturedLength: NonNegativeInt,
+    wireLength: NonNegativeInt,
+    linkType: NonNegativeInt,
+    captureFlags: NonNegativeInt,
+    parseCondition: Schema.Literals(['complete', 'partial', 'malformed', 'resourceLimit']),
+    protocolPath: Schema.Array(
+        Schema.Number.pipe(Schema.check(Schema.isInt()), Schema.check(Schema.isGreaterThan(0))),
+    ),
     columns: Schema.Array(PacketSummaryColumn),
     analysisRevision: Decimal,
 })
@@ -144,7 +147,7 @@ const SegmentResponse = Schema.Struct({
     captureLow: Decimal,
     segments: Schema.Array(
         Schema.Struct({
-            generation: Schema.NonNegativeInt,
+            generation: NonNegativeInt,
             path: Schema.NonEmptyString,
             committedBytes: Decimal,
             committedPackets: Decimal,
@@ -269,14 +272,16 @@ export interface PreparedCapture {
     readonly spoolDirectory: string
 }
 
-export class Capture extends Context.Tag('@repo/core/capture/Capture')<Capture, CaptureService>() {
+export class Capture extends Context.Service<Capture, CaptureService>()(
+    '@repo/core/capture/Capture',
+) {
     static readonly layer = Layer.effect(
         Capture,
         Effect.gen(function* () {
             const worker = yield* CaptureWorker
-            const lifecycle = yield* Effect.makeSemaphore(1)
-            const decode = <A, I, R>(schema: Schema.Schema<A, I, R>, value: unknown) =>
-                Schema.decodeUnknown(schema)(value).pipe(
+            const lifecycle = yield* Semaphore.make(1)
+            const decode = <S extends Schema.Decoder<unknown>>(schema: S, value: unknown) =>
+                Schema.decodeUnknownEffect(schema)(value).pipe(
                     Effect.mapError(
                         (cause) =>
                             new CaptureWorkerCrashed({
@@ -362,14 +367,14 @@ export class Capture extends Context.Tag('@repo/core/capture/Capture')<Capture, 
                         })
                 }
             }
-            const call = Effect.fn('Capture.call')(function* <A, I, R>(
-                schema: Schema.Schema<A, I, R>,
+            const call = Effect.fn('Capture.call')(function* <S extends Schema.Decoder<unknown>>(
+                schema: S,
                 command: Readonly<Record<string, unknown>>,
             ) {
                 const value = yield* worker.request(command).pipe(Effect.mapError(rpcError))
-                const failure = Schema.decodeUnknownEither(FailureResponse)(value)
-                if (Either.isRight(failure))
-                    return yield* workerFailure(failure.right, command.op === 'startLive')
+                const failure = Schema.decodeUnknownResult(FailureResponse)(value)
+                if (Result.isSuccess(failure))
+                    return yield* workerFailure(failure.success, command.op === 'startLive')
                 return yield* decode(schema, value)
             })
             const toSession = (
@@ -427,8 +432,8 @@ export class Capture extends Context.Tag('@repo/core/capture/Capture')<Capture, 
                 expectedCapture: string,
                 value: unknown,
             ) {
-                const failure = Schema.decodeUnknownEither(FailureResponse)(value)
-                if (Either.isRight(failure)) return yield* workerFailure(failure.right)
+                const failure = Schema.decodeUnknownResult(FailureResponse)(value)
+                if (Result.isSuccess(failure)) return yield* workerFailure(failure.success)
                 const raw = yield* decode(DetailResponse, value)
                 yield* requireResponseCapture(expectedCapture, raw)
                 if (

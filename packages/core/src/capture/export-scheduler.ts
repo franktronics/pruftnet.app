@@ -13,7 +13,18 @@ import {
     type CaptureRpcError,
     type CreateExportRequest,
 } from '@repo/shared/capture'
-import { Cause, Clock, Context, Deferred, Effect, Fiber, Layer, Option, Schema } from 'effect'
+import {
+    Cause,
+    Clock,
+    Context,
+    Deferred,
+    Effect,
+    Fiber,
+    Layer,
+    Option,
+    Schema,
+    Semaphore,
+} from 'effect'
 
 import { RealtimeHub } from '#core/realtime/hub'
 
@@ -118,11 +129,10 @@ export interface ExportSchedulerService {
     readonly status: () => Effect.Effect<ExportSchedulerStatus>
 }
 
-export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportScheduler')<
-    ExportScheduler,
-    ExportSchedulerService
->() {
-    static readonly layer = Layer.scoped(
+export class ExportScheduler extends Context.Service<ExportScheduler, ExportSchedulerService>()(
+    '@repo/core/capture/ExportScheduler',
+) {
+    static readonly layer = Layer.effect(
         ExportScheduler,
         Effect.gen(function* () {
             const artifacts = yield* ExportArtifactRepository
@@ -134,13 +144,13 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
             const realtime = yield* RealtimeHub
             yield* CaptureSessionManager
             const applicationScope = yield* Effect.scope
-            const registryLock = yield* Effect.makeSemaphore(1)
-            const publicationLock = yield* Effect.makeSemaphore(1)
+            const registryLock = yield* Semaphore.make(1)
+            const publicationLock = yield* Semaphore.make(1)
             const artifactFibers = new Map<
                 string,
-                Fiber.RuntimeFiber<CachedExportArtifact, SchedulerError>
+                Fiber.Fiber<CachedExportArtifact, SchedulerError>
             >()
-            const jobFibers = new Map<string, Fiber.RuntimeFiber<void, never>>()
+            const jobFibers = new Map<string, Fiber.Fiber<void, never>>()
             const jobs = new Map<string, ExportJob>()
             const artifactProgress = new Map<string, ArtifactProgress>()
             const artifactSubscribers = new Map<string, Set<string>>()
@@ -157,7 +167,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                     )
                     if (hasJob || hasArtifact) return Effect.void
                     return catalog.finalizeDeferred(captureId).pipe(
-                        Effect.catchAll((error) =>
+                        Effect.catch((error) =>
                             Effect.logWarning(
                                 `Deferred capture deletion could not be finalized: ${error.title}`,
                             ),
@@ -181,7 +191,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                 progressWaiters.clear()
             }
             const awaitProgressAfter = (version: number) =>
-                Effect.async<number>((resume) => {
+                Effect.callback<number>((resume) => {
                     if (progressVersion !== version) {
                         resume(Effect.succeed(progressVersion))
                         return
@@ -340,7 +350,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                     )
                     .pipe(
                         Effect.ignore,
-                        Effect.zipRight(
+                        Effect.andThen(
                             nativeLease
                                 ? captureService
                                       .releaseSegmentSnapshot(
@@ -481,7 +491,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                                         if (!artifactSubscribers.has(key))
                                             artifactProgress.delete(key)
                                     }).pipe(
-                                        Effect.zipRight(finalizeDeferredIfIdle(request.captureId)),
+                                        Effect.andThen(finalizeDeferredIfIdle(request.captureId)),
                                     ),
                                 ),
                             ),
@@ -564,13 +574,13 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                 resolvedDestination: ResolvedExportDestination,
             ) =>
                 runJob(exportId, request, resolvedDestination).pipe(
-                    Effect.catchAllCause((cause) => {
-                        const failure = Cause.failureOption(cause)
+                    Effect.catchCause((cause) => {
+                        const failure = Cause.findErrorOption(cause)
                         if (Option.isSome(failure)) return failJob(exportId, failure.value)
                         return Effect.logError(
                             `Export job terminated unexpectedly: ${Cause.pretty(cause)}`,
                         ).pipe(
-                            Effect.zipRight(
+                            Effect.andThen(
                                 failJob(
                                     exportId,
                                     new ExportUnavailable({
@@ -587,7 +597,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                         Effect.sync(() => {
                             jobFibers.delete(exportId)
                             unsubscribeFromArtifact(artifactKey(request), exportId)
-                        }).pipe(Effect.zipRight(finalizeDeferredIfIdle(request.captureId))),
+                        }).pipe(Effect.andThen(finalizeDeferredIfIdle(request.captureId))),
                     ),
                 )
 
@@ -596,7 +606,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                     concurrency: 'unbounded',
                     discard: true,
                 }).pipe(
-                    Effect.zipRight(
+                    Effect.andThen(
                         Effect.forEach([...artifactFibers.values()], Fiber.interrupt, {
                             concurrency: 'unbounded',
                             discard: true,
@@ -642,7 +652,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                     const gate = yield* Deferred.make<void>()
                     const fiber = yield* Effect.forkIn(
                         Deferred.await(gate).pipe(
-                            Effect.zipRight(guardedJob(exportId, request, resolvedDestination)),
+                            Effect.andThen(guardedJob(exportId, request, resolvedDestination)),
                         ),
                         applicationScope,
                     )
@@ -661,7 +671,7 @@ export class ExportScheduler extends Context.Tag('@repo/core/capture/ExportSched
                 interruptAll,
                 clear: () =>
                     interruptAll().pipe(
-                        Effect.zipRight(
+                        Effect.andThen(
                             Effect.sync(() => {
                                 jobs.clear()
                                 artifactProgress.clear()

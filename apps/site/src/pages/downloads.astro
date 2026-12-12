@@ -15,7 +15,7 @@ export const prerender = false
 
 const catalog: ReleaseCatalog | null = await Effect.runPromise(
     getReleaseCatalog.pipe(
-        Effect.catchAll((error) => Effect.logError(error.message).pipe(Effect.as(null))),
+        Effect.catch((error) => Effect.logError(error.message).pipe(Effect.as(null))),
     ),
 )
 Astro.response.headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')

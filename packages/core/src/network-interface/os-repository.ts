@@ -2,7 +2,11 @@ import { networkInterfaces } from 'node:os'
 import type { NetworkInterfaceInfo as NodeNetworkInterfaceInfo } from 'node:os'
 
 import type { NetworkInterfaceInfo, NetworkInterfaces } from '@repo/shared/network-interface'
-import { InterfacesNotFound } from '@repo/shared/network-interface'
+import {
+    InterfacesNotFound,
+    NetworkInterfaceIPv4,
+    NetworkInterfaceIPv6,
+} from '@repo/shared/network-interface'
 import { Effect, Layer } from 'effect'
 
 import { NetworkInterfaceRepository } from './repository'
@@ -17,18 +21,11 @@ function toNetworkInterfaceInfo(info: NodeNetworkInterfaceInfo): NetworkInterfac
     }
 
     if (info.family === 'IPv4') {
-        return {
-            ...base,
-            family: 'IPv4',
-        }
+        return new NetworkInterfaceIPv4({ ...base, family: 'IPv4' })
     }
 
     if (info.family === 'IPv6') {
-        return {
-            ...base,
-            family: 'IPv6',
-            scopeid: info.scopeid ?? 0,
-        }
+        return new NetworkInterfaceIPv6({ ...base, family: 'IPv6', scopeid: info.scopeid ?? 0 })
     }
 
     return undefined

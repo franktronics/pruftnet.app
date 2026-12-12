@@ -1,4 +1,4 @@
-import { Rpc, RpcGroup } from '@effect/rpc'
+import { Rpc, RpcGroup } from 'effect/rpc'
 import { CaptureIdRequest, CaptureRpcError } from '#shared/modules/capture'
 
 import { ApplicationChange, CaptureChange } from './schema'

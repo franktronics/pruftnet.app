@@ -13,14 +13,12 @@ allowBuilds:
     msgpackr-extract: false
 
 catalog:
-    '@effect/platform': '^0.97.4'
-    '@effect/platform-node': '^0.108.4'
-    '@effect/rpc': '^0.76.4'
+    '@effect/platform-node': '^4.2.1'
     '@eslint/js': '^10.0.1'
     '@types/node': '^25.9.13'
     '@types/react': '^19.3.3'
     '@types/react-dom': '^19.3.0'
-    effect: '^3.22.6'
+    effect: '^4.2.1'
     eslint: '^10.16.0'
     eslint-plugin-react-hooks: '^7.1.1'
     globals: '^17.15.0'

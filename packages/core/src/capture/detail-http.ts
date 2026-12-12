@@ -12,8 +12,8 @@ import { Cause, Effect, Option, Schema } from 'effect'
 import { CaptureSessionManager } from './manager'
 
 const PacketRoute = Schema.Struct({
-    captureId: Schema.String.pipe(Schema.pattern(/^[0-9a-f]{32}$/)),
-    packetId: Schema.String.pipe(Schema.pattern(/^(0|[1-9][0-9]*)$/)),
+    captureId: Schema.String.pipe(Schema.check(Schema.isPattern(/^[0-9a-f]{32}$/))),
+    packetId: Schema.String.pipe(Schema.check(Schema.isPattern(/^(0|[1-9][0-9]*)$/))),
 })
 const Revision = /^(0|[1-9][0-9]*)$/
 const routePattern = /^\/capture\/([^/]+)\/packets\/([^/]+)$/
@@ -43,11 +43,11 @@ export const makePacketDetailNodeHandler = Effect.gen(function* () {
             sendJson(response, 404, { error: 'NotFound' })
             return
         }
-        const decoded = Schema.decodeUnknownEither(PacketRoute)({
+        const decoded = Schema.decodeUnknownResult(PacketRoute)({
             captureId: match[1],
             packetId: match[2],
         })
-        if (decoded._tag === 'Left') {
+        if (decoded._tag === 'Failure') {
             sendJson(response, 400, { error: 'InvalidPacketKey' })
             return
         }
@@ -61,8 +61,8 @@ export const makePacketDetailNodeHandler = Effect.gen(function* () {
         response.once('close', close)
         void Effect.runPromiseExit(
             capture.detail(
-                decoded.right.captureId,
-                decoded.right.packetId,
+                decoded.success.captureId,
+                decoded.success.packetId,
                 url.searchParams.get('registryRevision')?.match(Revision)?.[0],
                 url.searchParams.get('analysisRevision')?.match(Revision)?.[0],
             ),
@@ -82,7 +82,7 @@ export const makePacketDetailNodeHandler = Effect.gen(function* () {
                 response.end(exit.value)
                 return
             }
-            const failure = Cause.failureOption(exit.cause)
+            const failure = Cause.findErrorOption(exit.cause)
             if (Option.isSome(failure) && failure.value instanceof PacketEvicted) {
                 sendJson(response, 410, { error: failure.value._tag })
             } else if (Option.isSome(failure) && failure.value instanceof PacketDetailPending) {
