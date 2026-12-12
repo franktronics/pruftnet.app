@@ -57,7 +57,7 @@ set(FLATBUFFERS_INSTALL OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     flatbuffers
     GIT_REPOSITORY https://github.com/google/flatbuffers.git
-    GIT_TAG v25.9.23
+    GIT_TAG v26.12.11
     GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(flatbuffers)
@@ -72,14 +72,14 @@ if(PRUFTNET_HOST_FLATC)
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
     if(NOT PRUFTNET_HOST_FLATC_STATUS EQUAL 0 OR
-       NOT PRUFTNET_HOST_FLATC_VERSION MATCHES "^flatc version 25\\.9\\.23$")
+       NOT PRUFTNET_HOST_FLATC_VERSION MATCHES "^flatc version 26\\.12\\.11$")
         message(FATAL_ERROR
-            "PRUFTNET_HOST_FLATC must be FlatBuffers 25.9.23; got '${PRUFTNET_HOST_FLATC_VERSION}${PRUFTNET_HOST_FLATC_ERROR}'")
+            "PRUFTNET_HOST_FLATC must be FlatBuffers 26.12.11; got '${PRUFTNET_HOST_FLATC_VERSION}${PRUFTNET_HOST_FLATC_ERROR}'")
     endif()
     set(PRUFTNET_FLATC_COMMAND "${PRUFTNET_HOST_FLATC}")
     set(PRUFTNET_FLATC_DEPENDS "${PRUFTNET_HOST_FLATC}")
 elseif(CMAKE_CROSSCOMPILING)
-    message(FATAL_ERROR "Cross-compiling requires PRUFTNET_HOST_FLATC to reference a host FlatBuffers 25.9.23 compiler")
+    message(FATAL_ERROR "Cross-compiling requires PRUFTNET_HOST_FLATC to reference a host FlatBuffers 26.12.11 compiler")
 else()
     set(PRUFTNET_FLATC_COMMAND "$<TARGET_FILE:flatc>")
     set(PRUFTNET_FLATC_DEPENDS flatc)

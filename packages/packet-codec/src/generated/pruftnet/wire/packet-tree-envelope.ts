@@ -4,8 +4,8 @@
 
 import * as flatbuffers from 'flatbuffers';
 
-import { MessageKind } from '../../pruftnet/wire/message-kind.js';
-import { PacketTreePayload } from '../../pruftnet/wire/packet-tree-payload.js';
+import { MessageKind } from './message-kind.js';
+import { PacketTreePayload } from './packet-tree-payload.js';
 
 
 export class PacketTreeEnvelope {
