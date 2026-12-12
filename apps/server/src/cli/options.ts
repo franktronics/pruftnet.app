@@ -1,4 +1,4 @@
-import { Options } from '@effect/cli'
+import { Flag } from 'effect/cli'
 import { Context, Option } from 'effect'
 
 import {
@@ -12,66 +12,71 @@ import {
 
 const environmentHint = (variable: string) => ` [env: ${variable}]`
 
-export const configOption = Options.text('config').pipe(
-    Options.withAlias('c'),
-    Options.withDescription(
+export const configOption = Flag.String('config').pipe(
+    Flag.withAlias('c'),
+    Flag.withDescription(
         `JSON configuration file. Defaults to the per-user file printed by "config path".${environmentHint(configEnvironmentVariable)}`,
     ),
-    Options.optional,
+    Flag.optional,
 )
 
-export const jsonOption = Options.boolean('json').pipe(
-    Options.withDescription('Print machine-readable JSON.'),
+export const jsonOption = Flag.Boolean('json').pipe(
+    Flag.withDescription('Print machine-readable JSON.'),
+    Flag.withDefault(false),
+    Flag.withoutNegation,
 )
 
 /** Options shared by every command that resolves server settings. */
 export const settingOptions = {
     config: configOption,
-    host: Options.text('host').pipe(
-        Options.withDescription(
+    host: Flag.String('host').pipe(
+        Flag.withDescription(
             `Loopback address to bind: ${loopbackHosts.join(', ')}. Default 127.0.0.1.${environmentHint(settingEnvironmentVariable('host'))}`,
         ),
-        Options.optional,
+        Flag.optional,
     ),
-    port: Options.integer('port').pipe(
-        Options.withAlias('p'),
-        Options.withDescription(
+    port: Flag.Int('port').pipe(
+        Flag.withAlias('p'),
+        Flag.withDescription(
             `Port to listen on. Default ${defaultPort()}.${environmentHint(settingEnvironmentVariable('port'))}`,
         ),
-        Options.optional,
+        Flag.optional,
     ),
     // A boolean option cannot tell "absent" from "false", so each value has its own flag.
-    strictPort: Options.boolean('strict-port').pipe(
-        Options.withDescription(
+    strictPort: Flag.Boolean('strict-port').pipe(
+        Flag.withDescription(
             `Fail instead of trying the next free port when the port is in use.${environmentHint(settingEnvironmentVariable('strictPort'))}`,
         ),
+        Flag.withDefault(false),
+        Flag.withoutNegation,
     ),
-    noStrictPort: Options.boolean('no-strict-port').pipe(
-        Options.withDescription('Try the next free ports when the port is in use. Default.'),
+    noStrictPort: Flag.Boolean('no-strict-port').pipe(
+        Flag.withDescription('Try the next free ports when the port is in use. Default.'),
+        Flag.withDefault(false),
+        Flag.withoutNegation,
     ),
-    dataDir: Options.text('data-dir').pipe(
-        Options.withDescription(
+    dataDir: Flag.String('data-dir').pipe(
+        Flag.withDescription(
             `Directory for the database, captures and exports.${environmentHint(settingEnvironmentVariable('dataDir'))}`,
         ),
-        Options.optional,
+        Flag.optional,
     ),
-    logFormat: Options.choice('log-format', logFormats).pipe(
-        Options.withDescription(
+    logFormat: Flag.Literals('log-format', logFormats).pipe(
+        Flag.withDescription(
             `Log output format. Default pretty.${environmentHint(settingEnvironmentVariable('logFormat'))}`,
         ),
-        Options.optional,
+        Flag.optional,
     ),
 }
 
 /**
- * `--log-level` cannot be declared per command: @effect/cli reserves it as a built-in option and
- * only recognizes it in some argument orders. It is removed before parsing and provided to
+ * `--log-level` cannot be declared per command: effect/cli reserves it as a built-in global flag
+ * that sets the minimum log level directly. It is removed before parsing and provided to
  * commands through this service, so it keeps flag precedence over the environment and file.
  */
-export class LogLevelFlag extends Context.Tag('@repo/server/cli/LogLevelFlag')<
-    LogLevelFlag,
-    string | undefined
->() {}
+export class LogLevelFlag extends Context.Service<LogLevelFlag, string | undefined>()(
+    '@repo/server/cli/LogLevelFlag',
+) {}
 
 /** Removes `--log-level <level>` and `--log-level=<level>`; the last occurrence wins. */
 export function extractLogLevel(args: ReadonlyArray<string>) {

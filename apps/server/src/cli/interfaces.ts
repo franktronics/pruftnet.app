@@ -1,4 +1,4 @@
-import { Command } from '@effect/cli'
+import { Command } from 'effect/cli'
 import type { CaptureInterface } from '@repo/shared/capture'
 import { Console, Effect } from 'effect'
 

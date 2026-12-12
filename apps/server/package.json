@@ -12,11 +12,7 @@
         "test": "vitest run"
     },
     "dependencies": {
-        "@effect/cli": "~0.77.2",
-        "@effect/platform": "catalog:",
         "@effect/platform-node": "catalog:",
-        "@effect/printer": "~0.51.0",
-        "@effect/printer-ansi": "~0.51.0",
         "@repo/core": "workspace:*",
         "@repo/shared": "workspace:*",
         "effect": "catalog:"

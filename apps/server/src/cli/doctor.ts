@@ -1,4 +1,4 @@
-import { Command } from '@effect/cli'
+import { Command } from 'effect/cli'
 import { Console, Effect, Option } from 'effect'
 
 import { runDoctor, type CheckStatus, type DoctorCheck } from '#server/doctor'
@@ -27,7 +27,7 @@ export const doctorCommand = Command.make(
     (input) =>
         Effect.gen(function* () {
             const paths = resolveRuntimePaths()
-            const settings = yield* Effect.either(
+            const settings = yield* Effect.result(
                 loadSettings({
                     flags: toSettingFlags(input, yield* LogLevelFlag),
                     config: Option.getOrUndefined(input.config),
