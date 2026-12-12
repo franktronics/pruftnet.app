@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { channelAsset, installGuide, metadata } from './common.mjs'
+import { channelAsset, installGuide, metadata, pnpmInvocation } from './common.mjs'
 
 test('release identities isolate names and commands', () => {
     const main = metadata({ PRUFTNET_VERSION: '0.2.0' })
@@ -38,4 +38,17 @@ test('install guide is the README install section', () => {
         '# Install Pruftnet\n\nDownload.\n',
     )
     assert.match(installGuide(), /### Capture permissions/)
+})
+
+test('pnpm runs its JavaScript entrypoint through Node and its native executable directly', () => {
+    assert.deepEqual(pnpmInvocation('/pnpm/bin/pnpm.mjs'), {
+        command: process.execPath,
+        args: ['/pnpm/bin/pnpm.mjs'],
+    })
+    assert.deepEqual(pnpmInvocation('/pnpm/dist/pnpm.cjs').command, process.execPath)
+    assert.deepEqual(pnpmInvocation('/usr/local/bin/pnpm'), {
+        command: '/usr/local/bin/pnpm',
+        args: [],
+    })
+    assert.throws(() => pnpmInvocation(''), /through pnpm/)
 })

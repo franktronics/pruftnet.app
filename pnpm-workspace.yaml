@@ -34,3 +34,9 @@ overrides:
 
 minimumReleaseAgeExclude:
     - '@tanstack/react-router@1.170.16'
+
+permissions:
+    '@tanstack/react-router':
+        skills: false
+    drizzle-kit:
+        skills: false

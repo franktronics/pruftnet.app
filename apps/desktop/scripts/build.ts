@@ -4,12 +4,16 @@ import { fileURLToPath } from 'node:url'
 
 const scriptsDir = dirname(fileURLToPath(import.meta.url))
 const desktopDir = resolve(scriptsDir, '..')
-function getPnpmEntrypoint(): string {
+// pnpm 12 is a native executable; older or Corepack installs expose a JavaScript entrypoint.
+// Keep in sync with pnpmInvocation in scripts/distribution/common.mjs.
+function getPnpmInvocation() {
     const entrypoint = process.env.npm_execpath
     if (!entrypoint) throw new Error('Run the desktop build through pnpm.')
-    return entrypoint
+    return /\.[cm]?js$/.test(entrypoint)
+        ? { command: process.execPath, prefix: [entrypoint] }
+        : { command: entrypoint, prefix: [] }
 }
-const pnpmEntrypoint = getPnpmEntrypoint()
+const pnpmInvocation = getPnpmInvocation()
 
 function createBuildEnv() {
     const buildEnv: NodeJS.ProcessEnv = { ...process.env }
@@ -31,9 +35,9 @@ function createBuildEnv() {
     return buildEnv
 }
 
-function run(label: string, command: string, args: readonly string[], env: NodeJS.ProcessEnv) {
+function run(label: string, args: readonly string[], env: NodeJS.ProcessEnv) {
     return new Promise<void>((resolveRun, rejectRun) => {
-        const child = spawn(command, [pnpmEntrypoint, ...args], {
+        const child = spawn(pnpmInvocation.command, [...pnpmInvocation.prefix, ...args], {
             cwd: desktopDir,
             env,
             stdio: 'inherit',
@@ -61,25 +65,17 @@ const builderArgs = process.argv.slice(2)
 
 await run(
     'build main process',
-    process.execPath,
     ['exec', 'vite', 'build', '--config', 'config/vite.main.config.ts'],
     buildEnv,
 )
 await run(
     'build preload',
-    process.execPath,
     ['exec', 'vite', 'build', '--config', 'config/vite.preload.config.ts'],
     buildEnv,
 )
 await run(
     'build renderer',
-    process.execPath,
     ['exec', 'vite', 'build', '--config', 'config/vite.renderer.config.ts'],
     buildEnv,
 )
-await run(
-    'electron-builder',
-    process.execPath,
-    ['exec', 'electron-builder', ...builderArgs],
-    buildEnv,
-)
+await run('electron-builder', ['exec', 'electron-builder', ...builderArgs], buildEnv)

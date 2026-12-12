@@ -1,9 +1,9 @@
 # Build context: repository root. docker build -f apps/site/Dockerfile .
-ARG NODE_VERSION=24.14.0
+ARG NODE_VERSION=24.24.0
 
 FROM node:${NODE_VERSION}-alpine AS build
 WORKDIR /repo
-RUN npm install --global pnpm@11.7.0
+RUN npm install --global pnpm@12.29.0
 # Manifests first so dependency installation is cached independently of source changes.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
 COPY apps/site/package.json apps/site/

@@ -46,10 +46,18 @@ export function installGuide(
     if (!section) throw new Error('README.md has no "## Install" section')
     return `# Install Pruftnet\n\n${section.slice('## Install'.length).trim()}\n`
 }
-export function pnpm(args, options = {}) {
-    // Use the package manager's JS entrypoint, avoiding cmd.exe argument interpretation.
-    const entry = process.env.npm_execpath
+/**
+ * How to start the pnpm that runs this script, without cmd.exe argument interpretation.
+ * pnpm 12 is a native executable; older or Corepack installs expose a JavaScript entrypoint.
+ */
+export function pnpmInvocation(entry = process.env.npm_execpath) {
     if (!entry)
         throw new Error('Run this command through pnpm (pnpm build or pnpm package:server).')
-    return run(process.execPath, [entry, ...args], options)
+    return /\.[cm]?js$/.test(entry)
+        ? { command: process.execPath, args: [entry] }
+        : { command: entry, args: [] }
+}
+export function pnpm(args, options = {}) {
+    const { command, args: prefix } = pnpmInvocation()
+    return run(command, [...prefix, ...args], options)
 }
