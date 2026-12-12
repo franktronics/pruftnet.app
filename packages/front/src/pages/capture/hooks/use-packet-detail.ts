@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getRpcEndpoint } from '#front/config/rpc-client'
 import { captureKeys } from '#front/pages/capture/api/capture-queries'
 import { retryTransientFailure } from '#front/config/query-client'
+import { createPacketDetailWorker } from '#front/pages/capture/model/create-packet-detail-worker'
 import type {
     PacketDetailModel,
     PacketDetailWorkerResponse,
@@ -89,12 +90,7 @@ function decodeInWorker(
     signal: AbortSignal,
 ): Promise<PacketDetailModel> {
     return new Promise((resolve, reject) => {
-        const worker = new Worker(
-            new URL('#front/pages/capture/model/packet-detail.worker.ts', import.meta.url),
-            {
-                type: 'module',
-            },
-        )
+        const worker = createPacketDetailWorker()
         let settled = false
         const finish = (callback: () => void) => {
             if (settled) return
