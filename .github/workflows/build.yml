@@ -65,7 +65,7 @@ jobs:
             - name: Installed server service smoke test
               if: runner.os == 'Linux'
               run: node scripts/distribution/service-smoke.mjs
-            - uses: actions/upload-artifact@v7.0.1
+            - uses: actions/upload-artifact@v7.0.2
               with:
                   name: packages-${{ matrix.target }}
                   path: |
