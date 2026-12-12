@@ -42,18 +42,12 @@ export const settingOptions = {
         ),
         Flag.optional,
     ),
-    // A boolean option cannot tell "absent" from "false", so each value has its own flag.
+    // Optional so an absent flag lets lower sources apply; --no-strict-port is the negation.
     strictPort: Flag.Boolean('strict-port').pipe(
         Flag.withDescription(
-            `Fail instead of trying the next free port when the port is in use.${environmentHint(settingEnvironmentVariable('strictPort'))}`,
+            `Fail instead of trying the next free port when the port is in use. --no-strict-port tries the next free ports (default).${environmentHint(settingEnvironmentVariable('strictPort'))}`,
         ),
-        Flag.withDefault(false),
-        Flag.withoutNegation,
-    ),
-    noStrictPort: Flag.Boolean('no-strict-port').pipe(
-        Flag.withDescription('Try the next free ports when the port is in use. Default.'),
-        Flag.withDefault(false),
-        Flag.withoutNegation,
+        Flag.optional,
     ),
     dataDir: Flag.String('data-dir').pipe(
         Flag.withDescription(
@@ -99,16 +93,9 @@ export function extractLogLevel(args: ReadonlyArray<string>) {
 interface ParsedSettingOptions {
     readonly host: Option.Option<string>
     readonly port: Option.Option<number>
-    readonly strictPort: boolean
-    readonly noStrictPort: boolean
+    readonly strictPort: Option.Option<boolean>
     readonly dataDir: Option.Option<string>
     readonly logFormat: Option.Option<string>
-}
-
-function strictPortFlag(parsed: ParsedSettingOptions) {
-    if (parsed.strictPort) return true
-    if (parsed.noStrictPort) return false
-    return undefined
 }
 
 export function toSettingFlags(
@@ -118,7 +105,7 @@ export function toSettingFlags(
     return {
         host: Option.getOrUndefined(parsed.host),
         port: Option.getOrUndefined(parsed.port),
-        strictPort: strictPortFlag(parsed),
+        strictPort: Option.getOrUndefined(parsed.strictPort),
         dataDir: Option.getOrUndefined(parsed.dataDir),
         logLevel,
         logFormat: Option.getOrUndefined(parsed.logFormat),

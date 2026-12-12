@@ -6,8 +6,7 @@ import { extractLogLevel, toSettingFlags } from './options'
 const none = {
     host: Option.none(),
     port: Option.none(),
-    strictPort: false,
-    noStrictPort: false,
+    strictPort: Option.none(),
     dataDir: Option.none(),
     logFormat: Option.none(),
 }
@@ -40,8 +39,12 @@ describe('toSettingFlags', () => {
         })
     })
 
-    test('maps the strict port flag pair', () => {
-        expect(toSettingFlags({ ...none, strictPort: true }, undefined).strictPort).toBe(true)
-        expect(toSettingFlags({ ...none, noStrictPort: true }, undefined).strictPort).toBe(false)
+    test('keeps an explicit strict port value', () => {
+        expect(
+            toSettingFlags({ ...none, strictPort: Option.some(true) }, undefined).strictPort,
+        ).toBe(true)
+        expect(
+            toSettingFlags({ ...none, strictPort: Option.some(false) }, undefined).strictPort,
+        ).toBe(false)
     })
 })
