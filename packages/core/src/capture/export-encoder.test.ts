@@ -125,7 +125,7 @@ function encode(
 
 function blockTypes(bytes: Buffer) {
     const types: Array<number> = []
-    for (let offset = 0; offset < bytes.length; ) {
+    for (let offset = 0; offset < bytes.length;) {
         types.push(bytes.readUInt32LE(offset))
         offset += bytes.readUInt32LE(offset + 4)
     }

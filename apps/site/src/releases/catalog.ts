@@ -161,13 +161,11 @@ const loadCatalog = Effect.all(
     },
     { concurrency: 'unbounded' },
 ).pipe(
-    Effect.map(
-        (releases): ReleaseCatalog => ({
-            ...releases,
-            fetchedAt: new Date().toISOString(),
-            stale: false,
-        }),
-    ),
+    Effect.map((releases): ReleaseCatalog => ({
+        ...releases,
+        fetchedAt: new Date().toISOString(),
+        stale: false,
+    })),
 )
 
 interface CacheEntry {

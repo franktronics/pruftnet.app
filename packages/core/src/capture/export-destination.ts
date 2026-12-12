@@ -31,8 +31,7 @@ export interface ExportDestinationOptions {
 }
 
 export type ResolvedExportDestination =
-    | { readonly kind: 'desktop'; readonly path: string }
-    | { readonly kind: 'server' }
+    { readonly kind: 'desktop'; readonly path: string } | { readonly kind: 'server' }
 
 export interface ExportDestinationService {
     readonly cachePaths: (
