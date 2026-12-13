@@ -46,7 +46,6 @@
         "@eslint/js": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
-        "@typescript/native": "catalog:",
         "eslint": "catalog:",
         "eslint-plugin-react-hooks": "catalog:",
         "globals": "catalog:",
@@ -54,7 +53,8 @@
         "react": "catalog:",
         "react-dom": "catalog:",
         "typescript": "catalog:",
-        "typescript-eslint": "catalog:"
+        "typescript-eslint": "catalog:",
+        "typescript7": "catalog:"
     },
     "imports": {
         "#/*": "./src/*"

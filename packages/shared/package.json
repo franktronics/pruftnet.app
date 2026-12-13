@@ -22,11 +22,11 @@
     },
     "devDependencies": {
         "@eslint/js": "catalog:",
-        "@typescript/native": "catalog:",
         "eslint": "catalog:",
         "globals": "catalog:",
         "typescript": "catalog:",
         "typescript-eslint": "catalog:",
+        "typescript7": "catalog:",
         "vitest": "^5.1.2"
     },
     "imports": {

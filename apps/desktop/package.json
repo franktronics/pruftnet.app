@@ -37,7 +37,6 @@
         "@types/node": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
-        "@typescript/native": "catalog:",
         "@vitejs/plugin-react": "^6.3.1",
         "electron": "45.7.0",
         "electron-builder": "^26.18.0",
@@ -46,6 +45,7 @@
         "tsx": "^4.23.15",
         "typescript": "catalog:",
         "typescript-eslint": "catalog:",
+        "typescript7": "catalog:",
         "vite": "^8.4.2",
         "yaml": "2.9.1"
     },
