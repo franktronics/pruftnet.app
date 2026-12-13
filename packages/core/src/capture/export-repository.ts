@@ -50,9 +50,10 @@ export interface ExportArtifactRepositoryService {
     ) => Effect.Effect<void, ExportRepositoryError>
 }
 
-export class ExportArtifactRepository extends Context.Tag(
-    '@repo/core/capture/ExportArtifactRepository',
-)<ExportArtifactRepository, ExportArtifactRepositoryService>() {
+export class ExportArtifactRepository extends Context.Service<
+    ExportArtifactRepository,
+    ExportArtifactRepositoryService
+>()('@repo/core/capture/ExportArtifactRepository') {
     static readonly layer = Layer.effect(
         ExportArtifactRepository,
         Effect.gen(function* () {

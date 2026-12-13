@@ -31,8 +31,7 @@ export interface ExportDestinationOptions {
 }
 
 export type ResolvedExportDestination =
-    | { readonly kind: 'desktop'; readonly path: string }
-    | { readonly kind: 'server' }
+    { readonly kind: 'desktop'; readonly path: string } | { readonly kind: 'server' }
 
 export interface ExportDestinationService {
     readonly cachePaths: (
@@ -53,10 +52,10 @@ function expectedExtension(format: ExportFormat) {
     return `.${format}`
 }
 
-export class ExportDestination extends Context.Tag('@repo/core/capture/ExportDestination')<
+export class ExportDestination extends Context.Service<
     ExportDestination,
     ExportDestinationService
->() {
+>()('@repo/core/capture/ExportDestination') {
     static layer(options: ExportDestinationOptions = {}) {
         return Layer.effect(
             ExportDestination,

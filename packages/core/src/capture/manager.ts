@@ -27,10 +27,11 @@ import {
     Effect,
     Fiber,
     Layer,
+    Option,
     Schedule,
     Schema,
+    Semaphore,
     Stream,
-    Option,
 } from 'effect'
 
 import { AppDataPaths } from '#core/storage'
@@ -141,11 +142,11 @@ export interface CaptureSessionManagerService {
     ) => Effect.Effect<CaptureEventBatch, ManagerError>
 }
 
-export class CaptureSessionManager extends Context.Tag('@repo/core/capture/CaptureSessionManager')<
+export class CaptureSessionManager extends Context.Service<
     CaptureSessionManager,
     CaptureSessionManagerService
->() {
-    static readonly layer = Layer.scoped(
+>()('@repo/core/capture/CaptureSessionManager') {
+    static readonly layer = Layer.effect(
         CaptureSessionManager,
         Effect.gen(function* () {
             const capture = yield* Capture
@@ -154,8 +155,8 @@ export class CaptureSessionManager extends Context.Tag('@repo/core/capture/Captu
             const recovery = yield* CaptureRecovery
             const realtime = yield* RealtimeHub
             const applicationScope = yield* Effect.scope
-            const lifecycle = yield* Effect.makeSemaphore(1)
-            const supervisors = new Map<string, Fiber.RuntimeFiber<void, never>>()
+            const lifecycle = yield* Semaphore.make(1)
+            const supervisors = new Map<string, Fiber.Fiber<void, never>>()
             const summaryDelivery = new SummaryDeliveryCache()
             const summaryCursors = new Map<string, string>()
             const eventCursors = new Map<string, string>()
@@ -358,7 +359,7 @@ export class CaptureSessionManager extends Context.Tag('@repo/core/capture/Captu
                                   }),
                               ),
                     ),
-                    Effect.catchAll((error) => {
+                    Effect.catch((error) => {
                         if (error === 'terminal') return Effect.fail(error)
                         if (
                             error._tag === 'CaptureWorkerCrashed' ||
@@ -373,7 +374,7 @@ export class CaptureSessionManager extends Context.Tag('@repo/core/capture/Captu
                                     .pipe(
                                         Effect.tap((record) =>
                                             realtime.publishCaptureRecord(record).pipe(
-                                                Effect.zipRight(
+                                                Effect.andThen(
                                                     realtime.publishCaptureSnapshot({
                                                         captureId,
                                                         session: asSession(record),
@@ -389,7 +390,7 @@ export class CaptureSessionManager extends Context.Tag('@repo/core/capture/Captu
                                             ),
                                         ),
                                         Effect.ignore,
-                                        Effect.zipRight(Effect.fail('terminal' as const)),
+                                        Effect.andThen(Effect.fail('terminal' as const)),
                                     ),
                             )
                         }
@@ -638,7 +639,7 @@ export class CaptureSessionManager extends Context.Tag('@repo/core/capture/Captu
                                                 )
                                             }
                                             const watermark = BigInt(manifest.revision)
-                                            return Stream.paginateEffect(cursor, (previous) =>
+                                            return Stream.paginate(cursor, (previous) =>
                                                 Effect.gen(function* () {
                                                     const batch = yield* readSummaries(
                                                         captureId,
@@ -653,17 +654,22 @@ export class CaptureSessionManager extends Context.Tag('@repo/core/capture/Captu
                                                         rows.length > 0 &&
                                                         BigInt(cursor) < watermark
                                                     return [
-                                                        new PacketSummaryBatch({
-                                                            ...batch,
-                                                            summaries: rows,
-                                                            firstCursor: rows.at(0)?.cursor ?? null,
-                                                            lastCursor: rows.at(-1)?.cursor ?? null,
-                                                            newestAvailableCursor:
-                                                                manifest.revision,
-                                                            captureComplete:
-                                                                manifest.captureComplete && !more,
-                                                            originTimestampNs,
-                                                        }),
+                                                        [
+                                                            new PacketSummaryBatch({
+                                                                ...batch,
+                                                                summaries: rows,
+                                                                firstCursor:
+                                                                    rows.at(0)?.cursor ?? null,
+                                                                lastCursor:
+                                                                    rows.at(-1)?.cursor ?? null,
+                                                                newestAvailableCursor:
+                                                                    manifest.revision,
+                                                                captureComplete:
+                                                                    manifest.captureComplete &&
+                                                                    !more,
+                                                                originTimestampNs,
+                                                            }),
+                                                        ],
                                                         more ? Option.some(cursor) : Option.none(),
                                                     ] as const
                                                 }),

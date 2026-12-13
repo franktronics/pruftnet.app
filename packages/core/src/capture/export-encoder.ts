@@ -390,10 +390,9 @@ export interface ExportEncoderService {
     readonly encode: (input: EncodeExportInput) => Effect.Effect<EncodedExport, ExportEncodingError>
 }
 
-export class ExportEncoder extends Context.Tag('@repo/core/capture/ExportEncoder')<
-    ExportEncoder,
-    ExportEncoderService
->() {
+export class ExportEncoder extends Context.Service<ExportEncoder, ExportEncoderService>()(
+    '@repo/core/capture/ExportEncoder',
+) {
     static readonly layer = Layer.succeed(
         ExportEncoder,
         ExportEncoder.of({

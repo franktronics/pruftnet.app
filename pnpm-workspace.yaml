@@ -13,24 +13,33 @@ allowBuilds:
     msgpackr-extract: false
 
 catalog:
-    '@effect/platform': '^0.96.1'
-    '@effect/platform-node': '^0.107.0'
-    '@effect/rpc': '^0.75.1'
-    '@eslint/js': '^10'
-    '@types/node': '^25.9.3'
-    '@types/react': '^19'
-    '@types/react-dom': '^19'
-    effect: '^3.21.3'
-    eslint: '^10'
+    '@effect/platform-node': '^4.2.1'
+    '@eslint/js': '^10.0.1'
+    '@types/node': '^25.9.13'
+    '@types/react': '^19.3.3'
+    '@types/react-dom': '^19.3.0'
+    effect: '^4.2.1'
+    eslint: '^10.16.0'
     eslint-plugin-react-hooks: '^7.1.1'
-    globals: '^17'
-    react: '^19.2.6'
-    react-dom: '^19.2.6'
-    typescript: '~6'
-    typescript-eslint: '^8'
+    globals: '^17.15.0'
+    react: '^19.3.1'
+    react-dom: '^19.3.1'
+    # The JavaScript API of TypeScript 6 stays for typescript-eslint and @astrojs/check.
+    typescript: '~6.0.3'
+    typescript-eslint: '^8.75.0'
+    # TypeScript 7 compiler. Both TypeScript packages provide `tsc`; pnpm links the higher
+    # version, and CI checks that it is this one. Not named `@typescript/native`, which
+    # typescript-eslint reserves for TypeScript 7.1+.
+    typescript7: 'npm:typescript@~7.0.2'
 
 overrides:
     '@electron/rebuild': '^4.0.4'
 
 minimumReleaseAgeExclude:
     - '@tanstack/react-router@1.170.16'
+
+permissions:
+    '@tanstack/react-router':
+        skills: false
+    drizzle-kit:
+        skills: false

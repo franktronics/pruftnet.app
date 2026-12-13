@@ -3,9 +3,9 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
-import { startupShellPlugin } from './vite/boot-shell'
+import { startupShellPlugin } from './vite/boot-shell.ts'
 
-const workspaceRoot = resolve(__dirname, '../..')
+const workspaceRoot = resolve(import.meta.dirname, '../..')
 
 export default defineConfig({
     test: {

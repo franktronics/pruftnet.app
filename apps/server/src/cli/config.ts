@@ -1,4 +1,4 @@
-import { Command } from '@effect/cli'
+import { Command } from 'effect/cli'
 import { Console, Effect, Option } from 'effect'
 
 import { resolveRuntimePaths } from '#server/runtime-paths'

@@ -1,4 +1,4 @@
-import { Command, Options } from '@effect/cli'
+import { Command, Flag } from 'effect/cli'
 import {
     AppDataPathError,
     InstanceLockError,
@@ -75,7 +75,7 @@ const runServer = Effect.fn('runServer')(function* (
     yield* Effect.log(`Listening on ${server.url}`)
     if (open) yield* openBrowser(server.url)
     yield* Effect.never.pipe(
-        Effect.ensuring(server.close.pipe(Effect.catchAll((error) => Effect.logError(error)))),
+        Effect.ensuring(server.close.pipe(Effect.catch((error) => Effect.logError(error)))),
     )
 })
 
@@ -83,8 +83,10 @@ export const serveCommand = Command.make(
     'serve',
     {
         ...settingOptions,
-        open: Options.boolean('open').pipe(
-            Options.withDescription('Open the interface in the default browser once ready.'),
+        open: Flag.Boolean('open').pipe(
+            Flag.withDescription('Open the interface in the default browser once ready.'),
+            Flag.withDefault(false),
+            Flag.withoutNegation,
         ),
     },
     (input) =>

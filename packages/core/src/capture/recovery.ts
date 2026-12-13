@@ -27,10 +27,9 @@ export interface CaptureRecoveryService {
     readonly recoverInterrupted: () => Effect.Effect<void, RecoveryError>
 }
 
-export class CaptureRecovery extends Context.Tag('@repo/core/capture/CaptureRecovery')<
-    CaptureRecovery,
-    CaptureRecoveryService
->() {
+export class CaptureRecovery extends Context.Service<CaptureRecovery, CaptureRecoveryService>()(
+    '@repo/core/capture/CaptureRecovery',
+) {
     static readonly layer = Layer.effect(
         CaptureRecovery,
         Effect.gen(function* () {
@@ -65,17 +64,18 @@ export class CaptureRecovery extends Context.Tag('@repo/core/capture/CaptureReco
                                 paths.captureSegmentsRoot(record.captureId),
                                 interrupted,
                             )
-                            .pipe(Effect.either)
-                        if (recovered._tag === 'Left') {
+                            .pipe(Effect.result)
+                        if (recovered._tag === 'Failure') {
                             yield* stored(
                                 repository.transition(record.captureId, 'failed', {
-                                    failureCode: recovered.left._tag,
-                                    failureMessage: recovered.left.message ?? recovered.left.title,
+                                    failureCode: recovered.failure._tag,
+                                    failureMessage:
+                                        recovered.failure.message ?? recovered.failure.title,
                                 }),
                             )
                             continue
                         }
-                        if (recovered.right.length === 0) {
+                        if (recovered.success.length === 0) {
                             yield* stored(
                                 repository.transition(record.captureId, 'failed', {
                                     failureCode: 'RecoverySourceMissing',
@@ -86,15 +86,15 @@ export class CaptureRecovery extends Context.Tag('@repo/core/capture/CaptureReco
                             continue
                         }
                         yield* repository
-                            .upsertSegments(record.captureId, recovered.right)
+                            .upsertSegments(record.captureId, recovered.success)
                             .pipe(Effect.mapError(repositoryFailure))
-                        const packetCount = recovered.right
+                        const packetCount = recovered.success
                             .reduce(
                                 (total, segment) => total + BigInt(segment.committedPackets),
                                 0n,
                             )
                             .toString()
-                        const retainedBytes = recovered.right
+                        const retainedBytes = recovered.success
                             .reduce((total, segment) => total + BigInt(segment.committedBytes), 0n)
                             .toString()
                         if (interrupted || record.state === 'stopped') {

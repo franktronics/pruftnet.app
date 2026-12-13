@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { drizzle } from 'drizzle-orm/node-sqlite'
 import { migrate } from 'drizzle-orm/node-sqlite/migrator'
-import { Context, Effect, Layer } from 'effect'
+import { Context, Effect, Layer, Semaphore } from 'effect'
 
 import { AppDataPaths } from './app-data-paths'
 import { DatabaseError } from './errors'
@@ -41,12 +41,11 @@ function databaseFailure(operation: string, cause: unknown) {
     })
 }
 
-export class Database extends Context.Tag('@repo/core/storage/Database')<
-    Database,
-    DatabaseService
->() {
+export class Database extends Context.Service<Database, DatabaseService>()(
+    '@repo/core/storage/Database',
+) {
     static layerWith(options: DatabaseLayerOptions = {}) {
-        return Layer.scoped(
+        return Layer.effect(
             Database,
             Effect.gen(function* () {
                 const paths = yield* AppDataPaths
@@ -104,7 +103,7 @@ export class Database extends Context.Tag('@repo/core/storage/Database')<
                     Effect.sync(() => new SummaryQueryWorker(paths.databasePath)),
                     (worker) => Effect.promise(() => worker.close()),
                 )
-                const queryPermit = yield* Effect.makeSemaphore(1)
+                const queryPermit = yield* Semaphore.make(1)
                 return Database.of({
                     summaryIndex: (query) =>
                         queryPermit.withPermits(1)(

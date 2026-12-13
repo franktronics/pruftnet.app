@@ -4,7 +4,7 @@
 
 import * as flatbuffers from 'flatbuffers';
 
-import { ValueTag } from '../../pruftnet/wire/value-tag.js';
+import { ValueTag } from './value-tag.js';
 
 
 export class FieldNode {

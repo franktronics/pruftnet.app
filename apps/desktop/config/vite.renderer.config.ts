@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 
 import { startupShellPlugin } from '@repo/front/vite'
 
-const workspaceRoot = resolve(__dirname, '../../..')
+const workspaceRoot = resolve(import.meta.dirname, '../../..')
 
 export default defineConfig({
     base: './',

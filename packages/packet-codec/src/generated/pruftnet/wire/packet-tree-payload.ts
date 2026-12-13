@@ -4,11 +4,11 @@
 
 import * as flatbuffers from 'flatbuffers';
 
-import { ContributorRecord } from '../../pruftnet/wire/contributor-record.js';
-import { DataSourceRecord } from '../../pruftnet/wire/data-source-record.js';
-import { FieldNode } from '../../pruftnet/wire/field-node.js';
-import { PacketKey } from '../../pruftnet/wire/packet-key.js';
-import { ParseCondition } from '../../pruftnet/wire/parse-condition.js';
+import { ContributorRecord } from './contributor-record.js';
+import { DataSourceRecord } from './data-source-record.js';
+import { FieldNode } from './field-node.js';
+import { PacketKey } from './packet-key.js';
+import { ParseCondition } from './parse-condition.js';
 
 
 export class PacketTreePayload {

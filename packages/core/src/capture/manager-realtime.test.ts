@@ -160,8 +160,8 @@ describe('CaptureSessionManager', () => {
                         statsCalls += 1
                         if (statsCalls !== 1) return Effect.succeed(currentStats())
                         return Effect.sync(resolveSupervisorStarted).pipe(
-                            Effect.zipRight(Effect.sleep('1 second')),
-                            Effect.zipRight(Effect.die('supervisor should be interrupted')),
+                            Effect.andThen(Effect.sleep('1 second')),
+                            Effect.andThen(Effect.die('supervisor should be interrupted')),
                         )
                     },
                     segments: () => Effect.succeed([]),

@@ -16,21 +16,21 @@
     },
     "dependencies": {
         "@effect/platform-node": "catalog:",
-        "@effect/rpc": "catalog:",
         "@repo/packet-codec": "workspace:*",
         "@repo/shared": "workspace:*",
-        "drizzle-orm": "1.0.0-rc.4",
+        "drizzle-orm": "1.0.0-rc.6",
         "effect": "catalog:"
     },
     "devDependencies": {
         "@eslint/js": "catalog:",
         "@types/node": "catalog:",
-        "drizzle-kit": "1.0.0-rc.4",
+        "drizzle-kit": "1.0.0-rc.6",
         "eslint": "catalog:",
         "globals": "catalog:",
         "typescript": "catalog:",
         "typescript-eslint": "catalog:",
-        "vitest": "^4.1.10"
+        "typescript7": "catalog:",
+        "vitest": "^5.1.2"
     },
     "imports": {
         "#core/*": "./src/*"

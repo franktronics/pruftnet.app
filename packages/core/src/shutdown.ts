@@ -1,5 +1,5 @@
 import { CaptureStorageUnavailable } from '@repo/shared/capture'
-import { Context, Data, Effect, Layer } from 'effect'
+import { Context, Data, Effect, Layer, Semaphore } from 'effect'
 
 import { CaptureCatalog } from './capture/catalog'
 import { ExportScheduler } from './capture/export-scheduler'
@@ -25,10 +25,10 @@ export interface ShutdownCoordinatorService {
     readonly closeRealtime: () => Effect.Effect<void>
 }
 
-export class ShutdownCoordinator extends Context.Tag('@repo/core/ShutdownCoordinator')<
+export class ShutdownCoordinator extends Context.Service<
     ShutdownCoordinator,
     ShutdownCoordinatorService
->() {
+>()('@repo/core/ShutdownCoordinator') {
     static readonly layer = Layer.effect(
         ShutdownCoordinator,
         Effect.gen(function* () {
@@ -36,7 +36,7 @@ export class ShutdownCoordinator extends Context.Tag('@repo/core/ShutdownCoordin
             const manager = yield* CaptureSessionManager
             const exports = yield* ExportScheduler
             const realtime = yield* RealtimeHub
-            const mutex = yield* Effect.makeSemaphore(1)
+            const mutex = yield* Semaphore.make(1)
             let shuttingDown = false
             let completed = false
 
@@ -81,12 +81,15 @@ export class ShutdownCoordinator extends Context.Tag('@repo/core/ShutdownCoordin
                         ),
                     )
                     .pipe(
-                        Effect.timeoutFail({
+                        Effect.timeoutOrElse({
                             duration: '30 seconds',
-                            onTimeout: () =>
-                                new ShutdownError({
-                                    message: 'Application shutdown exceeded the 30 second limit.',
-                                }),
+                            orElse: () =>
+                                Effect.fail(
+                                    new ShutdownError({
+                                        message:
+                                            'Application shutdown exceeded the 30 second limit.',
+                                    }),
+                                ),
                         }),
                     )
 

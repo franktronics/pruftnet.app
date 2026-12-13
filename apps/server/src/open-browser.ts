@@ -16,7 +16,7 @@ function browserCommand(url: string): readonly [string, ReadonlyArray<string>] {
 
 /** Opens the URL in the default browser. Failure only logs a warning: the server keeps running. */
 export const openBrowser = (url: string) =>
-    Effect.async<void, Error>((resume) => {
+    Effect.callback<void, Error>((resume) => {
         const [command, args] = browserCommand(url)
         const child = spawn(command, args, { detached: true, stdio: 'ignore' })
         child.once('error', (error) => resume(Effect.fail(error)))
@@ -25,7 +25,7 @@ export const openBrowser = (url: string) =>
             resume(Effect.void)
         })
     }).pipe(
-        Effect.catchAll((error) =>
+        Effect.catch((error) =>
             Effect.logWarning(`Unable to open a browser: ${error.message}. Open ${url} manually.`),
         ),
     )

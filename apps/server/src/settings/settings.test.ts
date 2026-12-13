@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 
 import { releaseCommand, releaseName } from '@repo/core'
-import { Either } from 'effect'
+import { Result } from 'effect'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -33,13 +33,13 @@ function resolveWith(input: Partial<ResolveSettingsInput>) {
 }
 
 function resolved(input: Partial<ResolveSettingsInput>) {
-    return Either.getOrThrow(resolveWith(input))
+    return Result.getOrThrow(resolveWith(input))
 }
 
 function failure(input: Partial<ResolveSettingsInput>) {
     const result = resolveWith(input)
-    if (Either.isRight(result)) throw new Error('Expected settings to be rejected')
-    return result.left
+    if (Result.isSuccess(result)) throw new Error('Expected settings to be rejected')
+    return result.failure
 }
 
 const file = (values: Record<string, unknown>) => ({ path: '/etc/pruftnet/server.json', values })
@@ -118,17 +118,17 @@ describe('resolveSettings', () => {
 
 describe('parseConfigFile', () => {
     test('accepts known settings', () => {
-        const parsed = Either.getOrThrow(parseConfigFile('/c.json', '{"port": 4000}'))
+        const parsed = Result.getOrThrow(parseConfigFile('/c.json', '{"port": 4000}'))
         expect(parsed.values).toEqual({ port: 4000 })
     })
 
     test('rejects invalid JSON, non-objects and unknown keys', () => {
         for (const text of ['{', '[]', 'null', '3', '{"prot": 1}']) {
             const result = parseConfigFile('/c.json', text)
-            expect(Either.isLeft(result) && result.left.exitCode).toBe(2)
+            expect(Result.isFailure(result) && result.failure.exitCode).toBe(2)
         }
         const unknown = parseConfigFile('/c.json', '{"prot": 1}')
-        expect(Either.isLeft(unknown) && unknown.left.message).toContain('"prot"')
+        expect(Result.isFailure(unknown) && unknown.failure.message).toContain('"prot"')
     })
 })
 

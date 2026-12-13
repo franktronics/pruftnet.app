@@ -71,10 +71,15 @@ const requestJson = (path: string) =>
         catch: (cause) =>
             new ReleaseCatalogError({ reason: 'request', message: `GitHub ${path}: ${cause}` }),
     }).pipe(
-        Effect.timeoutFail({
+        Effect.timeoutOrElse({
             duration: REQUEST_TIMEOUT,
-            onTimeout: () =>
-                new ReleaseCatalogError({ reason: 'request', message: `GitHub ${path}: timeout` }),
+            orElse: () =>
+                Effect.fail(
+                    new ReleaseCatalogError({
+                        reason: 'request',
+                        message: `GitHub ${path}: timeout`,
+                    }),
+                ),
         }),
         Effect.flatMap((response) =>
             response.ok
@@ -89,9 +94,9 @@ const requestJson = (path: string) =>
     )
 
 const decode =
-    <A, I>(schema: Schema.Schema<A, I>, path: string) =>
+    <S extends Schema.Decoder<unknown>>(schema: S, path: string) =>
     (value: unknown) =>
-        Schema.decodeUnknown(schema)(value).pipe(
+        Schema.decodeUnknownEffect(schema)(value).pipe(
             Effect.mapError(
                 (error) =>
                     new ReleaseCatalogError({
@@ -161,13 +166,11 @@ const loadCatalog = Effect.all(
     },
     { concurrency: 'unbounded' },
 ).pipe(
-    Effect.map(
-        (releases): ReleaseCatalog => ({
-            ...releases,
-            fetchedAt: new Date().toISOString(),
-            stale: false,
-        }),
-    ),
+    Effect.map((releases): ReleaseCatalog => ({
+        ...releases,
+        fetchedAt: new Date().toISOString(),
+        stale: false,
+    })),
 )
 
 interface CacheEntry {
@@ -175,7 +178,7 @@ interface CacheEntry {
     expiresAt: number
 }
 
-const cache = SynchronizedRef.unsafeMake<CacheEntry | null>(null)
+const cache = SynchronizedRef.makeUnsafe<CacheEntry | null>(null)
 
 /**
  * Serves the release catalog from a 15 minute cache. Concurrent callers share one refresh, and a
@@ -188,7 +191,7 @@ export const getReleaseCatalog = SynchronizedRef.modifyEffect(cache, (entry) => 
             const next = { catalog, expiresAt: Date.now() + CACHE_TTL_MS }
             return [catalog, next] as const
         }),
-        Effect.catchAll((error) => {
+        Effect.catch((error) => {
             if (!entry) return Effect.fail(error)
             // Retry a failed refresh after one minute rather than hammering GitHub on every request.
             const retry = { catalog: entry.catalog, expiresAt: Date.now() + 60_000 }

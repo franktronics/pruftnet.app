@@ -2,7 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { unlink } from 'node:fs/promises'
 import { basename, isAbsolute } from 'node:path'
 
-import { Context, Effect, Either, Layer, Schema } from 'effect'
+import { Context, Effect, Result, Layer, Schema } from 'effect'
 
 const MAX_COMMAND_BYTES = 64 * 1024
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
@@ -28,7 +28,7 @@ const WorkerEventEnvelope = Schema.Struct({
 export class ReplayWorkerError extends Schema.TaggedError<ReplayWorkerError>()(
     'ReplayWorkerError',
     {
-        reason: Schema.Literal(
+        reason: Schema.Literals([
             'spawn',
             'write',
             'timeout',
@@ -36,7 +36,7 @@ export class ReplayWorkerError extends Schema.TaggedError<ReplayWorkerError>()(
             'response_limit',
             'capacity',
             'exit',
-        ),
+        ]),
         message: Schema.String,
     },
 ) {}
@@ -79,7 +79,7 @@ function cleanupUnclaimedDetail(value: unknown) {
 }
 
 const gracefulExit = (child: ChildProcessWithoutNullStreams, sequence: number) =>
-    Effect.async<void>((resume) => {
+    Effect.callback<void>((resume) => {
         if (child.exitCode !== null || child.signalCode !== null) {
             resume(Effect.void)
             return
@@ -113,16 +113,16 @@ const gracefulExit = (child: ChildProcessWithoutNullStreams, sequence: number) =
         })
     })
 
-export class ReplayWorker extends Context.Tag('@repo/core/capture/ReplayWorker')<
+export class ReplayWorker extends Context.Service<
     ReplayWorker,
     {
         readonly request: (
             command: Readonly<Record<string, unknown>>,
         ) => Effect.Effect<unknown, ReplayWorkerError>
     }
->() {
+>()('@repo/core/capture/ReplayWorker') {
     static layer(options: ReplayWorkerOptions) {
-        return Layer.scoped(
+        return Layer.effect(
             ReplayWorker,
             Effect.gen(function* () {
                 let sequence = 0
@@ -212,26 +212,26 @@ export class ReplayWorker extends Context.Tag('@repo/core/capture/ReplayWorker')
                             )
                             return
                         }
-                        const event = Schema.decodeUnknownEither(WorkerEventEnvelope)(parsed)
-                        if (Either.isRight(event)) continue
-                        const decoded = Schema.decodeUnknownEither(WorkerResponseEnvelope)(parsed)
-                        if (Either.isLeft(decoded)) {
+                        const event = Schema.decodeUnknownResult(WorkerEventEnvelope)(parsed)
+                        if (Result.isSuccess(event)) continue
+                        const decoded = Schema.decodeUnknownResult(WorkerResponseEnvelope)(parsed)
+                        if (Result.isFailure(decoded)) {
                             protocolFailure(
-                                `Capture worker returned an invalid response envelope: ${String(decoded.left)}`,
+                                `Capture worker returned an invalid response envelope: ${String(decoded.failure)}`,
                             )
                             return
                         }
-                        if (decoded.right.features?.includes('detailCancellation'))
+                        if (decoded.success.features?.includes('detailCancellation'))
                             supportsDetailCancellation = true
-                        const response = pending.get(decoded.right.id)
+                        const response = pending.get(decoded.success.id)
                         if (!response) {
-                            if (decoded.right.id.startsWith('shutdown-')) continue
+                            if (decoded.success.id.startsWith('shutdown-')) continue
                             protocolFailure(
-                                `Capture worker returned an unknown response ID ${decoded.right.id}`,
+                                `Capture worker returned an unknown response ID ${decoded.success.id}`,
                             )
                             return
                         }
-                        pending.delete(decoded.right.id)
+                        pending.delete(decoded.success.id)
                         clearTimeout(response.timeout)
                         if (response.resume) response.resume(Effect.succeed(parsed))
                         else cleanupUnclaimedDetail(parsed)
@@ -264,7 +264,7 @@ export class ReplayWorker extends Context.Tag('@repo/core/capture/ReplayWorker')
                             message: 'Capture worker command exceeds the maximum frame size',
                         })
                     }
-                    return yield* Effect.async<unknown, ReplayWorkerError>((resume) => {
+                    return yield* Effect.callback<unknown, ReplayWorkerError>((resume) => {
                         let active = true
                         const timeout = setTimeout(() => {
                             if (!active) return

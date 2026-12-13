@@ -5,7 +5,7 @@ import { CaptureWorker } from './replay-worker'
 import { Capture } from './service'
 import { captureWorkerExecutableName, resolveCaptureWorkerPath } from './worker-path'
 
-const ReplayFiles = Schema.Record({ key: Schema.String, value: Schema.String })
+const ReplayFiles = Schema.Record(Schema.String, Schema.String)
 
 export interface CaptureLayerOptions {
     /** Absolute path of the bundled worker. Source checkouts search the CMake build tree. */
@@ -28,7 +28,7 @@ const loadWorkerOptions = (options: CaptureLayerOptions) =>
 export function makeCaptureLayer(options: CaptureLayerOptions) {
     return Capture.layer.pipe(
         Layer.provide(
-            Layer.unwrapEffect(loadWorkerOptions(options).pipe(Effect.map(CaptureWorker.layer))),
+            Layer.unwrap(loadWorkerOptions(options).pipe(Effect.map(CaptureWorker.layer))),
         ),
     )
 }

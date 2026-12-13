@@ -23,7 +23,7 @@ import { app } from 'electron'
 import type { DesktopExportDestinations } from './export-destinations'
 import { rendererOrigin } from './renderer-protocol'
 
-type AppNodeHandlers = Effect.Effect.Success<ReturnType<typeof makeAppNodeHandlers>>
+type AppNodeHandlers = Effect.Success<ReturnType<typeof makeAppNodeHandlers>>
 
 type StartedDesktopRpcServer = {
     readonly rpcUrl: string
@@ -40,7 +40,7 @@ type StartedDesktopRpcServer = {
 const workspaceRoot = fileURLToPath(new URL('../../../../', import.meta.url))
 
 function listen(server: NodeServer) {
-    return Effect.async<void, Error>((resume) => {
+    return Effect.callback<void, Error>((resume) => {
         const onError = (error: Error) => {
             server.off('listening', onListening)
             resume(Effect.fail(error))
@@ -165,7 +165,7 @@ export function startDesktopRpcServer(
             }
 
             const built = yield* Effect.cached(
-                Scope.extend(
+                Scope.provide(
                     makeAppNodeHandlers({
                         runtime: 'desktop',
                         environment: app.isPackaged ? 'production' : 'development',
@@ -187,11 +187,11 @@ export function startDesktopRpcServer(
                             releasePending()
                         }),
                     ),
-                    Effect.tapErrorCause((cause) =>
+                    Effect.tapCause((cause) =>
                         Effect.sync(() => {
                             startupFailed = true
                             releasePending()
-                        }).pipe(Effect.zipRight(Scope.close(scope, Exit.failCause(cause)))),
+                        }).pipe(Effect.andThen(Scope.close(scope, Exit.failCause(cause)))),
                     ),
                 ),
             )
@@ -207,9 +207,9 @@ export function startDesktopRpcServer(
                 close: Effect.gen(function* () {
                     // Closing the scope while the backend is still being built would race its
                     // finalizers, so wait for the build to settle first.
-                    const result = yield* Effect.either(built)
+                    const result = yield* Effect.result(built)
                     const httpClose = yield* Effect.sync(() => beginNodeServerClose(server))
-                    if (result._tag === 'Right') yield* result.right.shutdown.closeRealtime()
+                    if (result._tag === 'Success') yield* result.success.shutdown.closeRealtime()
                     yield* Effect.tryPromise({
                         try: () => httpClose,
                         catch: (cause) =>

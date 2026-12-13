@@ -1,13 +1,7 @@
 import { PacketTreeValueTag } from './packet-tree-reader.js'
 
 export type PacketTreeFieldValueType =
-    | 'protocol'
-    | 'unsigned'
-    | 'signed'
-    | 'boolean'
-    | 'bytes'
-    | 'string'
-    | 'generatedText'
+    'protocol' | 'unsigned' | 'signed' | 'boolean' | 'bytes' | 'string' | 'generatedText'
 
 export interface PacketTreeRegistryField {
     readonly id: number

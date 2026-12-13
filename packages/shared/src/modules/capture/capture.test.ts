@@ -16,10 +16,10 @@ import {
 const captureId = '0123456789abcdef0123456789abcdef'
 const precisionSafeDecimal = '18446744073709551615'
 
-const decode = <A, I>(schema: Schema.Schema<A, I, never>, input: unknown): A =>
+const decode = <S extends Schema.Decoder<unknown>>(schema: S, input: unknown): S['Type'] =>
     Schema.decodeUnknownSync(schema)(input)
 
-const expectRejected = <A, I>(schema: Schema.Schema<A, I, never>, input: unknown): void => {
+const expectRejected = (schema: Schema.Decoder<unknown>, input: unknown): void => {
     expect(() => decode(schema, input)).toThrow()
 }
 

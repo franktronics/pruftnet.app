@@ -18,9 +18,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "effect": "catalog:",
-        "@effect/platform": "catalog:",
-        "@effect/rpc": "catalog:"
+        "effect": "catalog:"
     },
     "devDependencies": {
         "@eslint/js": "catalog:",
@@ -28,7 +26,8 @@
         "globals": "catalog:",
         "typescript": "catalog:",
         "typescript-eslint": "catalog:",
-        "vitest": "^4.1.10"
+        "typescript7": "catalog:",
+        "vitest": "^5.1.2"
     },
     "imports": {
         "#shared/*": "./src/*"

@@ -56,7 +56,9 @@ const readConfigFile = Effect.fn('readConfigFile')(function* (location: ConfigFi
                 exitCode: ExitCode.usage,
             }),
     })
-    return text === undefined ? undefined : yield* parseConfigFile(location.path, text)
+    return text === undefined
+        ? undefined
+        : yield* Effect.fromResult(parseConfigFile(location.path, text))
 })
 
 export function defaultSettingValues(paths: RuntimePaths): SettingValues {
@@ -91,11 +93,13 @@ export const loadSettings = Effect.fn('loadSettings')(function* (input: LoadSett
                 exitCode: ExitCode.failure,
             }),
     })
-    return yield* resolveSettings({
-        flags: input.flags,
-        environment: process.env,
-        file,
-        defaults,
-        cwd: process.cwd(),
-    })
+    return yield* Effect.fromResult(
+        resolveSettings({
+            flags: input.flags,
+            environment: process.env,
+            file,
+            defaults,
+            cwd: process.cwd(),
+        }),
+    )
 })

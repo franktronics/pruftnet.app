@@ -346,9 +346,10 @@ export interface CaptureSessionRepositoryService {
     ) => Effect.Effect<ReadonlyArray<CaptureEvent>, CaptureRepositoryError>
 }
 
-export class CaptureSessionRepository extends Context.Tag(
-    '@repo/core/capture/CaptureSessionRepository',
-)<CaptureSessionRepository, CaptureSessionRepositoryService>() {
+export class CaptureSessionRepository extends Context.Service<
+    CaptureSessionRepository,
+    CaptureSessionRepositoryService
+>()('@repo/core/capture/CaptureSessionRepository') {
     static readonly layer = Layer.effect(
         CaptureSessionRepository,
         Effect.gen(function* () {

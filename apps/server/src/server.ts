@@ -67,7 +67,7 @@ export function formatServerUrl(host: string, port: number) {
 }
 
 function listenOnce(server: NodeServer, host: string, port: number) {
-    return Effect.async<void, NodeJS.ErrnoException>((resume) => {
+    return Effect.callback<void, NodeJS.ErrnoException>((resume) => {
         const onError = (error: NodeJS.ErrnoException) => {
             server.off('listening', onListening)
             resume(Effect.fail(error))
@@ -91,9 +91,9 @@ export const listen = Effect.fn('listen')(function* (
     const attempts = options.strictPort ? 1 : PORT_ATTEMPTS
     const lastPort = Math.min(65535, options.port + attempts - 1)
     for (let port = options.port; port <= lastPort; port += 1) {
-        const result = yield* Effect.either(listenOnce(server, options.host, port))
-        if (result._tag === 'Right') return port
-        const error = result.left
+        const result = yield* Effect.result(listenOnce(server, options.host, port))
+        if (result._tag === 'Success') return port
+        const error = result.failure
         if (error.code === 'EADDRINUSE' && port < lastPort) {
             yield* Effect.logWarning(`Port ${port} is in use, trying ${port + 1}.`)
             continue
@@ -146,7 +146,7 @@ export function startServer(
                 : (request: IncomingMessage, response: ServerResponse) => {
                       void serveStaticFrontend(request, response, config.frontendDistPath)
                   }
-            const handlers = yield* Scope.extend(
+            const handlers = yield* Scope.provide(
                 makeAppNodeHandlers({
                     runtime: 'server',
                     environment: config.mode,

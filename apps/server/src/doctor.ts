@@ -12,7 +12,7 @@ import {
     resolveCaptureWorkerPath,
 } from '@repo/core'
 import type { CaptureInterface } from '@repo/shared/capture'
-import { Effect, Either } from 'effect'
+import { Effect, Result } from 'effect'
 
 import { describeError, withCaptureWorker } from '#server/capture-probe'
 import type { CliError } from '#server/errors'
@@ -93,7 +93,7 @@ export const checkDataDirectory = Effect.fn('checkDataDirectory')(function* (dat
 })
 
 const tryBind = (host: string, port: number) =>
-    Effect.async<void, NodeJS.ErrnoException>((resume) => {
+    Effect.callback<void, NodeJS.ErrnoException>((resume) => {
         const server = createServer()
         server.once('error', (error) => resume(Effect.fail(error)))
         server.listen(port, host, () => server.close(() => resume(Effect.void)))
@@ -111,9 +111,9 @@ export const checkPort = Effect.fn('checkPort')(function* (settings: ServerSetti
     const host = settings.host.value
     const port = settings.port.value
     const url = formatServerUrl(host, port)
-    const bound = yield* Effect.either(tryBind(host, port))
-    if (Either.isRight(bound)) return check(name, 'ok', `${url} is available`)
-    if (errnoCode(bound.left) === 'EACCES') {
+    const bound = yield* Effect.result(tryBind(host, port))
+    if (Result.isSuccess(bound)) return check(name, 'ok', `${url} is available`)
+    if (errnoCode(bound.failure) === 'EACCES') {
         return check(
             name,
             'error',
@@ -121,8 +121,8 @@ export const checkPort = Effect.fn('checkPort')(function* (settings: ServerSetti
             'Choose a port above 1023.',
         )
     }
-    if (errnoCode(bound.left) !== 'EADDRINUSE') {
-        return check(name, 'error', `${url} cannot be bound: ${bound.left.message}`)
+    if (errnoCode(bound.failure) !== 'EADDRINUSE') {
+        return check(name, 'error', `${url} cannot be bound: ${bound.failure.message}`)
     }
     const health = yield* readPruftnetHealth(url)
     if (health) {
@@ -163,8 +163,8 @@ const resolveWorkerPath = (paths: RuntimePaths) =>
 
 const checkWorkerExecutable = Effect.fn('checkWorkerExecutable')(function* (paths: RuntimePaths) {
     const name = 'Capture worker'
-    const resolved = yield* Effect.either(resolveWorkerPath(paths))
-    if (Either.isLeft(resolved)) {
+    const resolved = yield* Effect.result(resolveWorkerPath(paths))
+    if (Result.isFailure(resolved)) {
         return {
             check: check(
                 name,
@@ -174,7 +174,7 @@ const checkWorkerExecutable = Effect.fn('checkWorkerExecutable')(function* (path
             ),
         }
     }
-    const workerPath = resolved.right
+    const workerPath = resolved.success
     if (!(yield* canAccess(workerPath, constants.F_OK))) {
         return {
             check: check(name, 'error', `${workerPath} is missing`, 'Reinstall the server.'),
@@ -214,31 +214,31 @@ function errorMessage(error: unknown) {
 }
 
 const checkCapture = Effect.fn('checkCapture')(function* (paths: RuntimePaths, workerPath: string) {
-    const probe = yield* Effect.either(
+    const probe = yield* Effect.result(
         withCaptureWorker(paths, (capture) =>
             Effect.gen(function* () {
                 const interfaces = yield* capture.listInterfaces()
                 const candidate = permissionCandidate(interfaces)
                 const permission = candidate
-                    ? yield* Effect.either(capture.capabilities(candidate.name, false))
+                    ? yield* Effect.result(capture.capabilities(candidate.name, false))
                     : undefined
                 return { interfaces, candidate, permission }
             }),
         ),
     )
-    if (Either.isLeft(probe)) {
+    if (Result.isFailure(probe)) {
         return [
             check(
                 'Worker startup',
                 'error',
-                describeError(probe.left),
+                describeError(probe.failure),
                 process.platform === 'win32'
                     ? 'Install Npcap from https://npcap.com/ and try again.'
                     : undefined,
             ),
         ]
     }
-    const { interfaces, candidate, permission } = probe.right
+    const { interfaces, candidate, permission } = probe.success
     const checks = [
         check('Worker startup', 'ok', 'The native worker started and answered'),
         interfaces.length > 0
@@ -253,12 +253,12 @@ const checkCapture = Effect.fn('checkCapture')(function* (paths: RuntimePaths, w
     if (!candidate || !permission) return checks
     return [
         ...checks,
-        Either.isRight(permission)
+        Result.isSuccess(permission)
             ? check('Capture permission', 'ok', `Opened ${candidate.name} for capture`)
             : check(
                   'Capture permission',
                   'error',
-                  `Cannot open ${candidate.name}: ${errorMessage(permission.left)}`,
+                  `Cannot open ${candidate.name}: ${errorMessage(permission.failure)}`,
                   workerPermissionHint(workerPath),
               ),
     ]
@@ -266,7 +266,7 @@ const checkCapture = Effect.fn('checkCapture')(function* (paths: RuntimePaths, w
 
 export interface DoctorInput {
     readonly paths: RuntimePaths
-    readonly settings: Either.Either<ServerSettings, CliError>
+    readonly settings: Result.Result<ServerSettings, CliError>
 }
 
 /** Checks everything `serve` and live capture depend on, without starting the server. */
@@ -279,10 +279,10 @@ export const runDoctor = Effect.fn('runDoctor')(function* (input: DoctorInput) {
             `${releaseName} ${releaseVersion} (${releaseCommand}), Node ${process.versions.node}, ${process.platform}-${process.arch}`,
         ),
     ]
-    if (Either.isLeft(input.settings)) {
-        checks.push(check('Configuration', 'error', input.settings.left.message))
+    if (Result.isFailure(input.settings)) {
+        checks.push(check('Configuration', 'error', input.settings.failure.message))
     } else {
-        const settings = input.settings.right
+        const settings = input.settings.success
         checks.push(
             check('Configuration', 'ok', settings.configFile ?? 'No configuration file'),
             yield* checkDataDirectory(settings.dataDir.value),

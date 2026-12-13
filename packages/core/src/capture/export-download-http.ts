@@ -67,7 +67,7 @@ export const makeExportDownloadNodeHandler = Effect.gen(function* () {
         ).then((exit) => {
             if (response.destroyed) return
             if (exit._tag === 'Failure') {
-                const failure = Cause.failureOption(exit.cause)
+                const failure = Cause.findErrorOption(exit.cause)
                 sendJson(
                     response,
                     Option.isSome(failure) && failure.value === 'corrupt' ? 409 : 404,

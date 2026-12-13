@@ -88,11 +88,11 @@ async function acquire(
     })
 }
 
-export class InstanceLock extends Context.Tag('@repo/core/storage/InstanceLock')<
+export class InstanceLock extends Context.Service<
     InstanceLock,
     { readonly path: string; readonly previousShutdown: PreviousShutdown }
->() {
-    static readonly layer = Layer.scoped(
+>()('@repo/core/storage/InstanceLock') {
+    static readonly layer = Layer.effect(
         InstanceLock,
         Effect.gen(function* () {
             const paths = yield* AppDataPaths

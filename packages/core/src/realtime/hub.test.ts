@@ -17,7 +17,7 @@ describe('RealtimeHub', () => {
                         Effect.sync(() => {
                             tags.push(change._tag)
                         }).pipe(
-                            Effect.zipRight(
+                            Effect.andThen(
                                 change._tag === 'ApplicationStreamReady'
                                     ? Deferred.succeed(ready, undefined)
                                     : change._tag === 'CaptureRecordDeleted'

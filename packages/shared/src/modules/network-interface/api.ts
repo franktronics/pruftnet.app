@@ -1,4 +1,4 @@
-import { Rpc, RpcGroup } from '@effect/rpc'
+import { Rpc, RpcGroup } from 'effect/rpc'
 import { NetworkInterfacesSchema } from './schema'
 import { InterfacesNotFound } from './errors'
 

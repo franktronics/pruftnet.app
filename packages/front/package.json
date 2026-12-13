@@ -16,33 +16,32 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@effect/platform": "catalog:",
-        "@effect/rpc": "catalog:",
         "@repo/packet-codec": "workspace:*",
         "@repo/shared": "workspace:*",
         "@repo/ui": "workspace:*",
         "@repo/utils": "workspace:*",
-        "@tanstack/react-query": "^5.101.0",
-        "@tanstack/react-router": "^1.170.16",
-        "@tanstack/react-virtual": "^3.14.5",
+        "@tanstack/react-query": "^5.108.7",
+        "@tanstack/react-router": "^1.171.0",
+        "@tanstack/react-virtual": "^3.14.34",
         "effect": "catalog:",
-        "lucide-react": "^1.20.0",
+        "lucide-react": "^1.89.0",
         "react": "catalog:",
         "react-dom": "catalog:"
     },
     "devDependencies": {
         "@eslint/js": "catalog:",
-        "@tailwindcss/vite": "^4.3.1",
+        "@tailwindcss/vite": "^4.3.5",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
-        "@vitejs/plugin-react": "^6.0.2",
+        "@vitejs/plugin-react": "^6.3.1",
         "eslint": "catalog:",
         "eslint-plugin-react-hooks": "catalog:",
         "globals": "catalog:",
         "typescript": "catalog:",
         "typescript-eslint": "catalog:",
-        "vite": "^8.0.16",
-        "vitest": "^4.1.10"
+        "typescript7": "catalog:",
+        "vite": "^8.4.2",
+        "vitest": "^5.1.2"
     },
     "imports": {
         "#front/*": "./src/*"

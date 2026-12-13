@@ -24,11 +24,11 @@
     "homepage": "https://pruftnet.app",
     "license": "MIT",
     "engines": {
-        "node": ">=24.14"
+        "node": ">=24.24"
     },
-    "packageManager": "pnpm@11.7.0+sha512.19cc852c120c7125760f2443ee6be0ca5b40f9f50598de1a09a1f177503e010e57c23c77646e01e761de59bf874fb22a3398c33ab9691fc13eb946b6f0f4d620",
+    "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
     "devDependencies": {
-        "prettier": "^3.8.4",
-        "yaml": "2.8.2"
+        "prettier": "^3.10.2",
+        "yaml": "2.9.1"
     }
 }

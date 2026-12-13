@@ -36,6 +36,12 @@ jobs:
                   ref: ${{ inputs.ref }}
                   persist-credentials: false
             - uses: ./.github/actions/setup
+            - name: Check the TypeScript compiler
+              shell: bash
+              run: |
+                  version=$(pnpm exec tsc --version)
+                  echo "$version"
+                  [[ $version == 'Version 7.'* ]]
             - name: Static checks
               run: pnpm lint && pnpm typecheck && pnpm test:distribution
             - name: Package desktop and server
@@ -65,7 +71,7 @@ jobs:
             - name: Installed server service smoke test
               if: runner.os == 'Linux'
               run: node scripts/distribution/service-smoke.mjs
-            - uses: actions/upload-artifact@v7.0.1
+            - uses: actions/upload-artifact@v7.0.2
               with:
                   name: packages-${{ matrix.target }}
                   path: |

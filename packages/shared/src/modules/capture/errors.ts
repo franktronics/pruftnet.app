@@ -5,7 +5,9 @@ export class CaptureAlreadyRunning extends Schema.TaggedError<CaptureAlreadyRunn
     'CaptureAlreadyRunning',
     {
         ...BasicErrorFields,
-        activeCaptureId: Schema.optional(Schema.String.pipe(Schema.pattern(/^[0-9a-f]{32}$/))),
+        activeCaptureId: Schema.optional(
+            Schema.String.pipe(Schema.check(Schema.isPattern(/^[0-9a-f]{32}$/))),
+        ),
     },
 ) {}
 export class CaptureNotFound extends Schema.TaggedError<CaptureNotFound>()(
@@ -77,7 +79,7 @@ export class ExportUnavailable extends Schema.TaggedError<ExportUnavailable>()(
     BasicErrorFields,
 ) {}
 
-export const CaptureRpcError = Schema.Union(
+export const CaptureRpcError = Schema.Union([
     CaptureAlreadyRunning,
     CaptureNotFound,
     CaptureSourceUnsupported,
@@ -96,4 +98,4 @@ export const CaptureRpcError = Schema.Union(
     ExportNotFound,
     ExportOptionsInvalid,
     ExportUnavailable,
-)
+])

@@ -10,7 +10,9 @@ import {
     ExportJob,
 } from '#shared/modules/capture'
 
-export const BackendInstanceId = Schema.String.pipe(Schema.pattern(/^[0-9a-f]{32}$/))
+export const BackendInstanceId = Schema.String.pipe(
+    Schema.check(Schema.isPattern(/^[0-9a-f]{32}$/)),
+)
 
 export class ApplicationStreamReady extends Schema.TaggedClass<ApplicationStreamReady>()(
     'ApplicationStreamReady',
@@ -64,7 +66,7 @@ export class ServerShuttingDown extends Schema.TaggedClass<ServerShuttingDown>()
     },
 ) {}
 
-export const ApplicationChange = Schema.Union(
+export const ApplicationChange = Schema.Union([
     ApplicationStreamReady,
     ApplicationHeartbeat,
     CaptureRecordChanged,
@@ -72,7 +74,7 @@ export const ApplicationChange = Schema.Union(
     ExportJobChanged,
     CaptureStorageReset,
     ServerShuttingDown,
-)
+])
 export type ApplicationChange = Schema.Schema.Type<typeof ApplicationChange>
 
 export class CaptureStreamReady extends Schema.TaggedClass<CaptureStreamReady>()(
@@ -114,10 +116,10 @@ export class CaptureDataAvailable extends Schema.TaggedClass<CaptureDataAvailabl
     },
 ) {}
 
-export const CaptureChange = Schema.Union(
+export const CaptureChange = Schema.Union([
     CaptureStreamReady,
     CaptureHeartbeat,
     CaptureLiveSnapshot,
     CaptureDataAvailable,
-)
+])
 export type CaptureChange = Schema.Schema.Type<typeof CaptureChange>

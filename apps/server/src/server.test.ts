@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-import { Effect, Either } from 'effect'
+import { Effect, Result } from 'effect'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { listen, PortUnavailable } from './server'
@@ -47,11 +47,11 @@ describe('listen', () => {
     test('fails with a typed error in strict mode', async () => {
         const port = await occupiedPort()
         const result = await Effect.runPromise(
-            Effect.either(
+            Effect.result(
                 listen(track(createServer()), { host: '127.0.0.1', port, strictPort: true }),
             ),
         )
-        expect(Either.isLeft(result) && result.left).toBeInstanceOf(PortUnavailable)
-        expect(Either.isLeft(result) && result.left.reason).toBe('in_use')
+        expect(Result.isFailure(result) && result.failure).toBeInstanceOf(PortUnavailable)
+        expect(Result.isFailure(result) && result.failure.reason).toBe('in_use')
     })
 })

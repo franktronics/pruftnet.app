@@ -44,7 +44,7 @@ test.each([true, false])(
             Effect.gen(function* () {
                 const worker = yield* ReplayWorker
                 yield* worker.request({ op: 'hello' })
-                const cancelled = yield* Effect.fork(
+                const cancelled = yield* Effect.forkChild(
                     worker.request({ op: 'detail', testPath: detailPath }),
                 )
                 yield* Effect.sleep('2 millis')
@@ -82,7 +82,7 @@ test('worker failure retains stderr delivered after the process exit event', asy
     const result = await Effect.runPromise(
         Effect.gen(function* () {
             const worker = yield* ReplayWorker
-            return yield* worker.request({ op: 'hello' }).pipe(Effect.either)
+            return yield* worker.request({ op: 'hello' }).pipe(Effect.result)
         }).pipe(
             Effect.provide(
                 ReplayWorker.layer({
@@ -102,7 +102,7 @@ test('worker failure retains stderr delivered after the process exit event', asy
         ),
     )
     expect(result).toMatchObject({
-        _tag: 'Left',
-        left: { reason: 'exit', message: expect.stringContaining(diagnostic) },
+        _tag: 'Failure',
+        failure: { reason: 'exit', message: expect.stringContaining(diagnostic) },
     })
 })

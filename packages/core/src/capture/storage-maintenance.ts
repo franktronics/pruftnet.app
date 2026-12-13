@@ -9,7 +9,7 @@ import {
     type CaptureRpcError,
     type ResetCaptureStorageRequest,
 } from '@repo/shared/capture'
-import { Context, Effect, Layer, Option, Schema } from 'effect'
+import { Context, Effect, Layer, Option, Schema, Semaphore } from 'effect'
 
 import { AppDataPaths, Database } from '#core/storage'
 import { RealtimeHub } from '#core/realtime/hub'
@@ -90,9 +90,10 @@ function totalBytes(usage: CaptureStorageUsage) {
     return BigInt(usage.databaseBytes) + BigInt(usage.captureBytes) + BigInt(usage.exportBytes)
 }
 
-export class CaptureStorageMaintenance extends Context.Tag(
-    '@repo/core/capture/CaptureStorageMaintenance',
-)<CaptureStorageMaintenance, CaptureStorageMaintenanceService>() {
+export class CaptureStorageMaintenance extends Context.Service<
+    CaptureStorageMaintenance,
+    CaptureStorageMaintenanceService
+>()('@repo/core/capture/CaptureStorageMaintenance') {
     static readonly layer = Layer.effect(
         CaptureStorageMaintenance,
         Effect.gen(function* () {
@@ -103,7 +104,7 @@ export class CaptureStorageMaintenance extends Context.Tag(
             const manager = yield* CaptureSessionManager
             const exports = yield* ExportScheduler
             const realtime = yield* RealtimeHub
-            const permits = yield* Effect.makeSemaphore(MUTATION_PERMITS)
+            const permits = yield* Semaphore.make(MUTATION_PERMITS)
             let resetting = false
 
             const resetInProgress = new CaptureStorageUnavailable({
@@ -191,7 +192,7 @@ export class CaptureStorageMaintenance extends Context.Tag(
                 yield* database
                     .compact()
                     .pipe(
-                        Effect.catchAll((error) =>
+                        Effect.catch((error) =>
                             Effect.logWarning(`Database compaction failed: ${error.message}`),
                         ),
                     )

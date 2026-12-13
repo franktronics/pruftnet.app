@@ -2,13 +2,13 @@ import { homedir } from 'node:os'
 import { dirname, isAbsolute, resolve } from 'node:path'
 
 import { releaseChannel, releaseCommand, releaseName } from '@repo/core'
-import { Either, type ParseResult, Schema } from 'effect'
+import { Result, Schema, SchemaTransformation } from 'effect'
 
 import { CliError, ExitCode } from '#server/errors'
 import type { ServerMode } from '#server/runtime-paths'
 
 export const loopbackHosts = ['127.0.0.1', 'localhost', '::1'] as const
-// Same names as the built-in @effect/cli `--log-level` option.
+// Accepted `--log-level` values; `logging.ts` maps them to Effect log levels.
 export const logLevels = [
     'all',
     'trace',
@@ -57,7 +57,7 @@ export interface ConfigFile {
     readonly values: Readonly<Record<string, unknown>>
 }
 
-type Decoder<A> = (raw: unknown) => Either.Either<A, ParseResult.ParseError>
+type Decoder<A> = (raw: unknown) => Result.Result<A, Schema.SchemaError>
 
 interface SettingDefinition<A> {
     readonly flag: string
@@ -69,21 +69,23 @@ interface SettingDefinition<A> {
     readonly text: Decoder<A>
 }
 
-const Port = Schema.Int.pipe(Schema.between(1, 65535))
-const BooleanFromText = Schema.transform(
-    Schema.Literal('true', 'false', '1', '0'),
-    Schema.Boolean,
-    {
-        strict: true,
-        decode: (value) => value === 'true' || value === '1',
-        encode: (value) => (value ? 'true' : 'false'),
-    },
+const Port = Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 65535 })))
+const BooleanFromText = Schema.Literals(['true', 'false', '1', '0']).pipe(
+    Schema.decodeTo(
+        Schema.Boolean,
+        SchemaTransformation.transform({
+            decode: (value) => value === 'true' || value === '1',
+            encode: (value): 'true' | 'false' => (value ? 'true' : 'false'),
+        }),
+    ),
 )
 
-const decodeHost = Schema.decodeUnknownEither(Schema.Literal(...loopbackHosts))
-const decodeLogLevel = Schema.decodeUnknownEither(Schema.Literal(...logLevels))
-const decodeLogFormat = Schema.decodeUnknownEither(Schema.Literal(...logFormats))
-const decodePath = Schema.decodeUnknownEither(Schema.NonEmptyTrimmedString)
+const decodeHost = Schema.decodeUnknownResult(Schema.Literals(loopbackHosts))
+const decodeLogLevel = Schema.decodeUnknownResult(Schema.Literals(logLevels))
+const decodeLogFormat = Schema.decodeUnknownResult(Schema.Literals(logFormats))
+const decodePath = Schema.decodeUnknownResult(
+    Schema.Trimmed.pipe(Schema.check(Schema.isMinLength(1))),
+)
 
 const definitions: { readonly [K in SettingKey]: SettingDefinition<SettingValues[K]> } = {
     host: {
@@ -97,8 +99,8 @@ const definitions: { readonly [K in SettingKey]: SettingDefinition<SettingValues
         flag: '--port',
         environment: 'PRUFTNET_PORT',
         expected: 'an integer between 1 and 65535',
-        value: Schema.decodeUnknownEither(Port),
-        text: Schema.decodeUnknownEither(Schema.compose(Schema.NumberFromString, Port)),
+        value: Schema.decodeUnknownResult(Port),
+        text: Schema.decodeUnknownResult(Schema.NumberFromString.pipe(Schema.decodeTo(Port))),
     },
     dataDir: {
         flag: '--data-dir',
@@ -125,8 +127,8 @@ const definitions: { readonly [K in SettingKey]: SettingDefinition<SettingValues
         flag: '--strict-port',
         environment: 'PRUFTNET_STRICT_PORT',
         expected: 'true or false',
-        value: Schema.decodeUnknownEither(Schema.Boolean),
-        text: Schema.decodeUnknownEither(BooleanFromText),
+        value: Schema.decodeUnknownResult(Schema.Boolean),
+        text: Schema.decodeUnknownResult(BooleanFromText),
     },
 }
 
@@ -154,9 +156,9 @@ function decode<A>(
     raw: unknown,
     origin: string,
     expected: string,
-): Either.Either<A, CliError> {
+): Result.Result<A, CliError> {
     return decoder(raw).pipe(
-        Either.mapLeft(() =>
+        Result.mapError(() =>
             usageError(`Invalid ${origin} ${JSON.stringify(raw)}: expected ${expected}.`),
         ),
     )
@@ -173,12 +175,12 @@ export interface ResolveSettingsInput {
 function resolveSetting<K extends SettingKey>(
     key: K,
     input: ResolveSettingsInput,
-): Either.Either<Setting<SettingValues[K]>, CliError> {
+): Result.Result<Setting<SettingValues[K]>, CliError> {
     const definition = definitions[key]
     const fromFlag = input.flags[key]
     if (fromFlag !== undefined) {
         return decode(definition.value, fromFlag, definition.flag, definition.expected).pipe(
-            Either.map((value) => ({ value, source: 'flag' as const })),
+            Result.map((value) => ({ value, source: 'flag' as const })),
         )
     }
     const fromEnvironment = input.environment[definition.environment]
@@ -188,7 +190,7 @@ function resolveSetting<K extends SettingKey>(
             fromEnvironment,
             definition.environment,
             definition.expected,
-        ).pipe(Either.map((value) => ({ value, source: 'environment' as const })))
+        ).pipe(Result.map((value) => ({ value, source: 'environment' as const })))
     }
     if (input.file && key in input.file.values) {
         return decode(
@@ -196,16 +198,16 @@ function resolveSetting<K extends SettingKey>(
             input.file.values[key],
             `"${key}" in ${input.file.path}`,
             definition.expected,
-        ).pipe(Either.map((value) => ({ value, source: 'file' as const })))
+        ).pipe(Result.map((value) => ({ value, source: 'file' as const })))
     }
-    return Either.right({ value: input.defaults[key], source: 'default' })
+    return Result.succeed({ value: input.defaults[key], source: 'default' })
 }
 
 /** Applies flag > environment > configuration file > default precedence and validates values. */
 export function resolveSettings(
     input: ResolveSettingsInput,
-): Either.Either<ServerSettings, CliError> {
-    return Either.gen(function* () {
+): Result.Result<ServerSettings, CliError> {
+    return Result.gen(function* () {
         const dataDir = yield* resolveSetting('dataDir', input)
         // Relative paths follow the file that declares them, like most configuration formats.
         const dataDirBase =
@@ -228,29 +230,29 @@ export function resolveSettings(
 }
 
 /** Parses a JSON configuration file and rejects keys that are not settings. */
-export function parseConfigFile(path: string, text: string): Either.Either<ConfigFile, CliError> {
+export function parseConfigFile(path: string, text: string): Result.Result<ConfigFile, CliError> {
     let parsed: unknown
     try {
         parsed = JSON.parse(text)
     } catch (cause) {
-        return Either.left(
+        return Result.fail(
             usageError(`Configuration file ${path} is not valid JSON: ${String(cause)}`),
         )
     }
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        return Either.left(usageError(`Configuration file ${path} must contain a JSON object.`))
+        return Result.fail(usageError(`Configuration file ${path} must contain a JSON object.`))
     }
     const unknownKeys = Object.keys(parsed).filter(
         (key) => !settingKeys.includes(key as SettingKey),
     )
     if (unknownKeys.length > 0) {
-        return Either.left(
+        return Result.fail(
             usageError(
                 `Unknown setting ${unknownKeys.map((key) => `"${key}"`).join(', ')} in ${path}. Supported settings: ${settingKeys.join(', ')}.`,
             ),
         )
     }
-    return Either.right({ path, values: parsed as Record<string, unknown> })
+    return Result.succeed({ path, values: parsed as Record<string, unknown> })
 }
 
 export interface ConfigLocationInput {

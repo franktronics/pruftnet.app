@@ -4,7 +4,7 @@
 
 import * as flatbuffers from 'flatbuffers';
 
-import { DataSourceKind } from '../../pruftnet/wire/data-source-kind.js';
+import { DataSourceKind } from './data-source-kind.js';
 
 
 export class DataSourceRecord {
