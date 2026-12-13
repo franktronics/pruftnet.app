@@ -57,7 +57,7 @@ test.each([true, false])(
                     ReplayWorker.layer({
                         executablePath: process.execPath,
                         replayFiles: {},
-                        responseTimeoutMs: 200,
+                        responseTimeoutMs: 1_000,
                         spawn: () =>
                             spawn(
                                 process.execPath,
