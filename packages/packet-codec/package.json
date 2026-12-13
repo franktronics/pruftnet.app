@@ -27,6 +27,7 @@
     "devDependencies": {
         "@eslint/js": "catalog:",
         "@types/node": "catalog:",
+        "@typescript/native": "catalog:",
         "eslint": "catalog:",
         "globals": "catalog:",
         "typescript": "catalog:",
